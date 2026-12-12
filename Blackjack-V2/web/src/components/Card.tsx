@@ -6,12 +6,13 @@ const SUIT_NAME = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' } as con
 const RANK_LABEL: Record<string, string> = { T: '10', J: 'J', Q: 'Q', K: 'K', A: 'A' };
 const RANK_NAME: Record<string, string> = { T: '10', J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace' };
 
-export type CardSize = 'sm' | 'md' | 'lg';
+export type CardSize = 'sm' | 'md' | 'lg' | 'xl';
 
 const SIZES: Record<CardSize, string> = {
   sm: 'w-9 h-[52px] rounded-[5px] text-[11px]',
   md: 'w-12 h-[68px] rounded-md text-sm',
   lg: 'w-16 h-[92px] sm:w-[72px] sm:h-[104px] rounded-lg text-lg',
+  xl: 'w-[76px] h-[108px] sm:w-[88px] sm:h-[126px] rounded-xl text-xl',
 };
 
 interface Props {

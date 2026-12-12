@@ -14,21 +14,23 @@ import { SeatHands, SeatPlate } from './Seat';
 const FIRST_ANGLE = 170; // degrees; 90 = straight down (front and center)
 const LAST_ANGLE = 10;
 
-function Dealer({ view, size }: { view: PublicTable; size: 'md' | 'lg' }) {
+function Dealer({ view, size }: { view: PublicTable; size: 'lg' | 'xl' }) {
   const visible = view.dealer.cards.filter((c): c is string => c !== null);
   const total = visible.length ? handTotal(visible).total : null;
   return (
     <div className="flex flex-col items-center">
       <div className="flex items-end">
         {view.dealer.cards.map((c, i) => (
-          <div key={i} className={i ? (size === 'lg' ? '-ml-10' : '-ml-8') : ''} style={{ zIndex: i }}>
+          <div key={i} className={i ? (size === 'xl' ? '-ml-12' : '-ml-10') : ''} style={{ zIndex: i }}>
             <Card card={c} size={size} index={i} />
           </div>
         ))}
       </div>
-      <div className="mt-1 h-5">
+      <div className="mt-1.5 h-7">
         {total !== null && (
-          <span className={`money rounded-full px-2 text-xs font-bold ${total > 21 ? 'bg-lose text-white' : 'bg-black/45'}`}>
+          <span
+            className={`money rounded-full px-3 py-0.5 text-base font-extrabold shadow ${total > 21 ? 'bg-lose text-white' : 'bg-black/55'}`}
+          >
             {total}
           </span>
         )}
@@ -61,7 +63,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
   }, []);
 
   const wide = w >= 640;
-  const dealerZone = wide ? 150 : 124; // space for the dealer above the flat edge
+  const dealerZone = wide ? 178 : 146; // space for the dealer above the flat edge
   const plateRoom = wide ? 74 : 56; // nameplate hanging below the rail
   const rx = Math.min(w * (wide ? 0.4 : 0.44), 430);
   const ry = Math.max(140, Math.min(h - dealerZone - plateRoom - 8, rx * (wide ? 1.0 : 1.6)));
@@ -71,6 +73,12 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
   const cy = top + dealerZone;
   const RX = rx + pad;
   const RY = ry + pad;
+
+  // Arcs for the printed felt text, concentric with the table.
+  const a1 = rx * (wide ? 0.5 : 0.5);
+  const b1 = ry * (wide ? 0.34 : 0.34);
+  const a2 = a1 * 1.1;
+  const b2 = b1 + (wide ? 24 : 15);
 
   const n = view.seats.length;
   const angle = (i: number) => ((FIRST_ANGLE - (i * (FIRST_ANGLE - LAST_ANGLE)) / Math.max(1, n - 1)) * Math.PI) / 180;
@@ -114,11 +122,38 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
               strokeWidth="1"
               strokeDasharray="3 5"
             />
+            {/* Printed on the felt, like a casino layout */}
+            <path id="felt-line-1" d={`M ${cx - a1} ${cy} A ${a1} ${b1} 0 0 0 ${cx + a1} ${cy}`} fill="none" />
+            <path id="felt-line-2" d={`M ${cx - a2} ${cy} A ${a2} ${b2} 0 0 0 ${cx + a2} ${cy}`} fill="none" />
+            <text
+              fill="rgba(240,201,119,.42)"
+              fontFamily="Fraunces, Georgia, serif"
+              fontWeight="700"
+              fontSize={wide ? 17 : 10}
+              letterSpacing={wide ? 3 : 1.2}
+              textAnchor="middle"
+            >
+              <textPath href="#felt-line-1" startOffset="50%">
+                BLACKJACK PAYS 3 TO 2
+              </textPath>
+            </text>
+            <text
+              fill="rgba(240,201,119,.3)"
+              fontFamily="Manrope, system-ui, sans-serif"
+              fontWeight="700"
+              fontSize={wide ? 12 : 8}
+              letterSpacing={wide ? 2.5 : 1}
+              textAnchor="middle"
+            >
+              <textPath href="#felt-line-2" startOffset="50%">
+                DEALER STANDS ON 17
+              </textPath>
+            </text>
           </svg>
 
           {/* Dealer */}
-          <div className="absolute z-10 -translate-x-1/2" style={{ left: cx, top: top + 8 }}>
-            <Dealer view={view} size={wide ? 'lg' : 'md'} />
+          <div className="absolute z-10 -translate-x-1/2" style={{ left: cx, top: top + 12 }}>
+            <Dealer view={view} size={wide ? 'xl' : 'lg'} />
           </div>
 
           {view.seats.map((s, i) => {
@@ -138,7 +173,6 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
             const reach = you ? (wide ? 112 : 92) : (wide ? 56 : 44) + side * (wide ? 20 : 20);
             const hx = px + (dx / len) * reach;
             const hy = py + (dy / len) * reach;
-            const tilt = you ? 0 : ((a * 180) / Math.PI - 90) * 0.2;
             // Nameplate on the rail, kept on screen.
             const plateHalf = you ? 60 : wide ? 36 : 28;
             const rpx = Math.min(w - plateHalf - 4, Math.max(plateHalf + 4, cx + RX * Math.cos(a)));
@@ -147,7 +181,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
               <div key={s.id}>
                 <div
                   className="absolute"
-                  style={{ left: hx, top: hy, transform: `translate(-50%, -50%) rotate(${tilt}deg)`, zIndex: you ? 15 : 12 }}
+                  style={{ left: hx, top: hy, transform: 'translate(-50%, -50%)', zIndex: you ? 15 : 12 }}
                 >
                   <SeatHands
                     seat={s}
@@ -170,7 +204,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
             );
           })}
 
-          <div className="pointer-events-none absolute inset-x-0 z-40 flex justify-center" style={{ top: cy - 34 }}>
+          <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
             {overlay}
           </div>
         </>
