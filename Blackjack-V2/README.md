@@ -131,8 +131,8 @@ If gambling is causing problems for you or someone you know, free support exists
 
 ## License
 
-[MIT](LICENSE) © 2026 Bertan Berker. It covers everything in the `Blackjack-V2` folder: you can use,
-change and share it, as long as you keep the copyright notice.
+[MIT](LICENSE) © 2026 Bertan Berker. You can use, change and share this code, as long as you
+keep the copyright notice.
 
 The bundled fonts, [Fraunces](https://github.com/undercasetype/Fraunces) and
 [Manrope](https://github.com/sharanda/manrope), are under the SIL Open Font License 1.1. Notices for

@@ -1,5 +1,11 @@
 # Casino Royale – A Decentralized AI-Powered Blackjack Experience
 
+> ### ♠ New: [Blackjack Daily](Blackjack-V2)
+> A quick once-a-day game built on this project's AI bots: 10 hands, $1,000 in pretend chips, and a
+> daily leaderboard. Pretend money only, no blockchain. **[See the game and its code →](Blackjack-V2)**
+
+The rest of this page covers the original project, a blockchain casino simulation.
+
 **Play Blackjack against the house alongside AI-powered bots using advanced decision-making algorithms. This decentralized application (DApp) integrates blockchain-based monetary transactions and AI-driven strategy optimization.**  
 
 ## Overview  
@@ -92,4 +98,10 @@ Each bot's **win rate and profit percentage** are analyzed over thousands of gam
 This project was inspired by the movie **"21"**, where a team of MIT students successfully applied card counting strategies to Blackjack. The **initial bot** was built in Java and later evolved into an AI-powered system with advanced ML models.  
 
 ## 🤝 Contributing  
-Contributions are welcome! Feel free to fork the repo, open issues, or submit pull requests. 
+Contributions are welcome! Feel free to fork the repo, open issues, or submit pull requests.
+
+## Disclaimer  
+This repository is a hobby and learning project, not a gambling service. The original casino is a simulation meant for a **local test blockchain with test funds**. Please don't connect it to real money. Nothing here is gambling, betting, financial or investment advice, and it comes as is, with no warranty.  
+
+## License  
+[MIT](LICENSE) © 2026 Bertan Berker. This covers the code written for this project. Third-party material keeps its own license, including the card and table images from OpenGameArt and the packages in `node_modules`.  
