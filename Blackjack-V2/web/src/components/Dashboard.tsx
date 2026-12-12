@@ -179,9 +179,7 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
             You won {won} of {mine.length} hands
           </div>
         </section>
-      ) : (
-        <p className="mt-5 text-center text-sm text-ivory/60">Finish today's hands to see your result.</p>
-      )}
+      ) : null}
 
       {online && <Leaderboard refreshKey={finished ? 1 : 0} start={start} />}
 
