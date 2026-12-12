@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type PublicTable, formatMoney, roundTile, shareGrid, shareText, signedMoney } from '@bj/engine';
+import { Avatar } from './Avatar';
 import { Countdown } from './Countdown';
 import { Modal } from './Modal';
 import { Tiles } from './Tiles';
 import { computeStats } from '../lib/stats';
-import { type Board, type BoardRow, fetchBoard } from '../lib/leaderboard';
-import { ensureUser, getNickname, setNickname } from '../lib/supabase';
+import { type BoardRow, fetchToday } from '../lib/leaderboard';
+import { ensureUser } from '../lib/supabase';
 
 export interface RankInfo {
   rank: number;
@@ -31,126 +32,53 @@ function Stat({ value, label }: { value: string | number; label: string }) {
   );
 }
 
-function NameForm({ onSaved }: { onSaved: (n: string) => void }) {
-  const [value, setValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+/** A plain circle with the player's initial (people only). */
+function Initial({ name }: { name: string }) {
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setSaving(true);
-        setError(null);
-        try {
-          await setNickname(value);
-          onSaved(value.trim());
-        } catch (err) {
-          setError((err as Error).message);
-        } finally {
-          setSaving(false);
-        }
-      }}
-    >
-      <div className="flex gap-2">
-        <input
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          maxLength={16}
-          placeholder="Your name"
-          aria-label="Your name on the leaderboard"
-          className="h-10 min-w-0 flex-1 rounded-xl bg-black/40 px-3 text-sm text-ivory ring-1 ring-white/15 outline-none focus:ring-brass-light"
-        />
-        <button className="btn-brass h-10 px-4 text-sm" disabled={saving || value.trim().length < 2}>
-          Save
-        </button>
-      </div>
-      {error && <p className="mt-1 text-xs text-lose" role="alert">{error}</p>}
-    </form>
+    <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-white/12 text-[10px] font-bold text-ivory/80">
+      {name.charAt(0)}
+    </span>
   );
 }
 
-function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
-  const [board, setBoard] = useState<Board>('today');
+/** Today's leaderboard: people and AI players, in one scrollable list. */
+function Leaderboard({ refreshKey, start }: { refreshKey: number; start: number }) {
   const [me, setMe] = useState<string | null>(null);
-  const [nick, setNick] = useState<string | null | undefined>(undefined);
   const [rows, setRows] = useState<BoardRow[] | null>(null);
-  const [mine, setMine] = useState<BoardRow | null>(null);
-  const [total, setTotal] = useState(0);
-  const [all, setAll] = useState(false);
   const [error, setError] = useState(false);
+  const myRow = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     void ensureUser().then(setMe);
-    getNickname().then(setNick).catch(() => setNick(undefined));
   }, []);
 
   useEffect(() => {
-    if (!me) return;
     setRows(null);
-    fetchBoard(board, me, all ? 100 : 10)
+    fetchToday()
       .then((r) => {
-        setRows(r.rows);
-        setMine(r.mine);
-        setTotal(r.total);
+        setRows(r);
         setError(false);
       })
       .catch(() => setError(true));
-  }, [board, me, nick, refreshKey, all]);
+  }, [refreshKey]);
 
-  const fmt = board === 'today' ? formatMoney : signedMoney;
-  const row = (r: BoardRow) => (
-    <li
-      key={`${r.userId || r.name}-${r.rank}`}
-      className={`flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm ${
-        r.userId && r.userId === me ? 'bg-brass/20 ring-1 ring-brass/50' : ''
-      }`}
-    >
-      <span className={`w-6 text-right font-bold ${r.rank <= 3 ? 'text-brass-light' : 'text-ivory/50'}`}>
-        {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate font-semibold">
-        <span className={`truncate ${r.isBot ? 'text-ivory/75' : ''}`}>{r.name}</span>
-        {r.isBot && (
-          <span className="shrink-0 rounded bg-white/10 px-1 py-px text-[9px] font-bold tracking-wider text-ivory/60">AI</span>
-        )}
-        {r.userId && r.userId === me && <span className="shrink-0 text-[10px] text-brass-light">YOU</span>}
-      </span>
-      {board === 'today' && r.tiles && <span className="hidden text-[10px] tracking-tighter sm:inline">{r.tiles}</span>}
-      <span className="money font-bold">{fmt(r.value)}</span>
-    </li>
-  );
+  // Bring your own row into view inside the list.
+  useEffect(() => {
+    myRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [rows, me]);
+
+  const people = rows?.filter((r) => !r.isBot).length ?? 0;
 
   return (
-    <section className="mt-6">
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">
-          Leaderboard
-        </h3>
-        <div className="flex rounded-full bg-black/30 p-0.5 text-xs ring-1 ring-white/10" role="tablist">
-          {(
-            [
-              ['today', 'Today'],
-              ['month', 'Month'],
-              ['all', 'All time'],
-            ] as [Board, string][]
-          ).map(([b, label]) => (
-            <button
-              key={b}
-              role="tab"
-              aria-selected={board === b}
-              onClick={() => setBoard(b)}
-              className={`rounded-full px-3 py-1 font-semibold transition ${board === b ? 'bg-brass text-ink' : 'text-ivory/60'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+    <section className="mt-5">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">Today's leaderboard</h3>
+        {people > 0 && (
+          <span className="text-[11px] text-ivory/40">
+            {people} {people === 1 ? 'player' : 'players'}
+          </span>
+        )}
       </div>
-      {nick === null && (
-        <div className="mb-3">
-          <NameForm onSaved={setNick} />
-        </div>
-      )}
       {error ? (
         <p className="py-4 text-center text-sm text-ivory/50">Couldn't load the leaderboard.</p>
       ) : rows === null ? (
@@ -158,28 +86,36 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
       ) : rows.length === 0 ? (
         <p className="py-4 text-center text-sm text-ivory/50">No scores yet. Be the first!</p>
       ) : (
-        <>
-          <ol className="flex flex-col gap-0.5">
-            {rows.map(row)}
-            {mine && !rows.some((r) => r.userId && r.userId === me) && (
-              <>
-                <li className="text-center text-xs text-ivory/30">⋯</li>
-                {row(mine)}
-              </>
-            )}
-          </ol>
-          {total > rows.length || all ? (
-            <button className="mt-2 w-full text-center text-xs font-semibold text-brass-light" onClick={() => setAll(!all)}>
-              {all ? 'Show top 10' : 'Show all'}
-            </button>
-          ) : null}
-        </>
+        <ol className="flex max-h-64 flex-col gap-0.5 overflow-y-auto overscroll-contain rounded-xl bg-black/20 p-1.5 ring-1 ring-white/5">
+          {rows.map((r) => {
+            const you = Boolean(r.userId) && r.userId === me;
+            return (
+              <li
+                key={`${r.userId || r.botId}-${r.rank}`}
+                ref={you ? myRow : undefined}
+                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm ${you ? 'bg-brass/20 ring-1 ring-brass/50' : ''}`}
+              >
+                <span className="w-6 text-right text-xs font-bold text-ivory/50">
+                  {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
+                </span>
+                {r.isBot ? <Avatar botId={r.botId ?? undefined} size={22} /> : you ? <Avatar you size={22} /> : <Initial name={r.name} />}
+                <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
+                  <span className="truncate">{you ? 'You' : r.name}</span>
+                  {r.isBot && (
+                    <span className="shrink-0 rounded bg-white/10 px-1 py-px text-[9px] font-bold tracking-wider text-ivory/60">AI</span>
+                  )}
+                </span>
+                <span className={`money font-bold ${r.bankroll >= start ? 'text-win' : 'text-lose'}`}>{formatMoney(r.bankroll)}</span>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </section>
   );
 }
 
-/** Wordle's stats screen, plus today's result and the leaderboard. */
+/** Wordle's stats screen: your numbers, today's result, the leaderboard, share. */
 export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }: Props) {
   const stats = computeStats();
   const [toast, setToast] = useState<string | null>(null);
@@ -191,12 +127,6 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
   const mine = view ? view.history.filter((r) => r.seat === humanSeat) : [];
   const tiles = mine.map(roundTile);
   const won = mine.filter((r) => r.net > 0).length;
-  const link = `${location.origin}${location.pathname}`;
-
-  const flash = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2200);
-  };
 
   async function share() {
     if (!view || !me) return;
@@ -209,14 +139,15 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
       players: rank?.players,
       botsBeaten: beaten,
       botsTotal: bots.length,
-      url: link,
+      url: `${location.origin}${location.pathname}`,
     });
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) {
         await navigator.share({ text });
       } else {
         await navigator.clipboard.writeText(text);
-        flash('Copied! Paste it anywhere to share.');
+        setToast('Copied! Paste it anywhere to share.');
+        setTimeout(() => setToast(null), 2200);
       }
     } catch {
       /* cancelled */
@@ -233,24 +164,30 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
       </div>
 
       {finished && me ? (
-        <>
-          <section className="mt-6 rounded-2xl bg-white/5 p-4 text-center ring-1 ring-white/10">
-            <div className={`money font-display text-5xl font-black ${me.bankroll >= start ? 'brass-text' : 'text-ivory/80'}`}>
-              {signedMoney(me.bankroll - start)}
-            </div>
-            <div className="mt-1 text-sm text-ivory/60">
-              {formatMoney(me.bankroll)}
-              {rank ? ` · #${rank.rank} of ${rank.players.toLocaleString()} today` : ''}
-            </div>
-            <div className="mt-4 flex justify-center">
-              <Tiles tiles={tiles} total={view.config.maxRounds} size="md" rows />
-            </div>
-            <div className="mt-3 text-sm font-semibold">
-              You won {won} of {mine.length} hands
-            </div>
-          </section>
+        <section className="mt-5 rounded-2xl bg-white/5 p-4 text-center ring-1 ring-white/10">
+          <div className={`money font-display text-5xl font-black ${me.bankroll >= start ? 'brass-text' : 'text-ivory/80'}`}>
+            {signedMoney(me.bankroll - start)}
+          </div>
+          <div className="mt-1 text-sm text-ivory/60">
+            {formatMoney(me.bankroll)}
+            {rank ? ` · #${rank.rank} of ${rank.players.toLocaleString()} today` : ''}
+          </div>
+          <div className="mt-4 flex justify-center">
+            <Tiles tiles={tiles} total={view.config.maxRounds} size="md" rows />
+          </div>
+          <div className="mt-3 text-sm font-semibold">
+            You won {won} of {mine.length} hands
+          </div>
+        </section>
+      ) : (
+        <p className="mt-5 text-center text-sm text-ivory/60">Finish today's hands to see your result.</p>
+      )}
 
-          <button className="btn mt-4 h-14 w-full rounded-2xl bg-win text-lg text-ink" onClick={share}>
+      {online && <Leaderboard refreshKey={finished ? 1 : 0} start={start} />}
+
+      {finished && me && (
+        <div className="sticky -bottom-5 -mx-5 mt-4 -mb-5 border-t border-white/10 bg-[#0d1f18] px-5 pt-3 pb-5">
+          <button className="btn h-14 w-full rounded-2xl bg-win text-lg text-ink" onClick={share}>
             Share result
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
@@ -258,22 +195,17 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
               <path d="M12 2v13" />
             </svg>
           </button>
-          <p className="mt-2 h-4 text-center text-xs text-win" role="status">
-            {toast ?? ''}
+          <p className="mt-2 text-center text-xs" role="status">
+            {toast ? (
+              <span className="text-win">{toast}</span>
+            ) : (
+              <span className="text-ivory/55">
+                Come back tomorrow 👋 · new table in <Countdown className="font-semibold text-ivory/80" />
+              </span>
+            )}
           </p>
-
-          <div className="mt-2 text-center">
-            <div className="font-display text-xl font-bold">Come back tomorrow 👋</div>
-            <div className="text-xs text-ivory/55">
-              New table in <Countdown className="font-semibold text-ivory/80" />
-            </div>
-          </div>
-        </>
-      ) : (
-        <p className="mt-6 text-center text-sm text-ivory/60">Finish today's hands to see your result.</p>
+        </div>
       )}
-
-      {online && <LeaderboardSection refreshKey={finished ? 1 : 0} />}
     </Modal>
   );
 }
