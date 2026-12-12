@@ -1,197 +1,112 @@
-import { useEffect, useMemo, useState } from 'react';
-import { type PlayAction, type PublicTable, formatMoney, legalActions, maxBetFor } from '@bj/engine';
-import { ACTION_LABEL, basicStrategy, type Waiting } from '@bj/bots';
-import { CHIP_VALUES, ChipFace } from './Chip';
-import type { HumanAction } from '../game/driver';
+import { useEffect } from 'react';
+import { type PlayAction, type PublicTable, legalActions, maxBetFor } from '@bj/engine';
+import type { Waiting } from '@bj/bots';
+import { ChipFace } from './Chip';
 import { sfx } from '../lib/sound';
+
+export const BETS = [10, 50, 100, 250] as const;
+
+const PLAYS: { action: PlayAction; label: string; key: string }[] = [
+  { action: 'hit', label: 'Hit', key: 'H' },
+  { action: 'stand', label: 'Stand', key: 'S' },
+  { action: 'double', label: 'Double', key: 'D' },
+  { action: 'split', label: 'Split', key: 'P' },
+];
 
 interface Props {
   view: PublicTable;
   waiting: Waiting | null;
   humanSeat: number;
   busy: boolean;
-  lastBet: number;
-  coach: boolean;
-  onAct: (a: HumanAction) => void;
-  onResults?: () => void;
+  onBet: (amount: number) => void;
+  onPlay: (action: PlayAction) => void;
+  onResults: () => void;
 }
 
-const PLAY_BUTTONS: { action: PlayAction; label: string; key: string }[] = [
-  { action: 'hit', label: 'Hit', key: 'H' },
-  { action: 'stand', label: 'Stand', key: 'S' },
-  { action: 'double', label: 'Double', key: 'D' },
-  { action: 'split', label: 'Split', key: 'P' },
-  { action: 'surrender', label: 'Surrender', key: 'R' },
-];
-
-export function ActionBar({ view, waiting, humanSeat, busy, lastBet, coach, onAct, onResults }: Props) {
+/** Bottom bar: tap a chip to deal, then four play buttons. Nothing else. */
+export function ActionBar({ view, waiting, humanSeat, busy, onBet, onPlay, onResults }: Props) {
   const seat = view.seats[humanSeat];
-  const max = maxBetFor(view, seat);
-  const min = view.config.minBet;
-  const myBet = waiting?.for === 'bet' && waiting.seat === humanSeat;
-  const myInsurance = waiting?.for === 'insurance' && waiting.seat === humanSeat;
-  const myTurn = waiting?.for === 'play' && waiting.seat === humanSeat;
+  const canBet = !busy && (waiting?.for === 'nextRound' || (waiting?.for === 'bet' && waiting.seat === humanSeat));
+  const myTurn = !busy && waiting?.for === 'play' && waiting.seat === humanSeat;
   const legal = myTurn ? legalActions(view) : [];
+  const finished = view.phase === 'finished' && !busy;
+  const cap = maxBetFor(view, seat);
 
-  const clamp = (n: number) => Math.max(min, Math.min(max, Math.round(n / view.config.betStep) * view.config.betStep));
-  const [pending, setPending] = useState(() => clamp(lastBet));
-  useEffect(() => {
-    if (myBet) setPending(clamp(lastBet));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myBet, view.round]);
-
-  const hint = useMemo<PlayAction | null>(() => {
-    if (!coach || !myTurn || !view.turn) return null;
-    const hand = seat.hands[view.turn.hand];
-    const up = view.dealer.cards[0];
-    return hand && up ? basicStrategy(hand.cards, up, legal) : null;
-  }, [coach, myTurn, view, seat, legal]);
-
-  // Keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (busy || e.metaKey || e.ctrlKey || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.metaKey || e.ctrlKey || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       const k = e.key.toUpperCase();
       if (myTurn) {
-        const b = PLAY_BUTTONS.find((x) => x.key === k);
-        if (b && legal.includes(b.action)) onAct({ type: b.action });
-      } else if (myBet && (k === 'ENTER' || k === ' ')) {
-        e.preventDefault();
-        onAct({ type: 'bet', amount: pending });
-      } else if (myInsurance && (k === 'Y' || k === 'N')) {
-        onAct({ type: 'insurance', take: k === 'Y' });
-      } else if (waiting?.for === 'nextRound' && (k === 'ENTER' || k === ' ' || k === 'N')) {
-        e.preventDefault();
-        onAct({ type: 'nextRound' });
+        const p = PLAYS.find((x) => x.key === k);
+        if (p && legal.includes(p.action)) onPlay(p.action);
+      } else if (canBet && ['1', '2', '3', '4'].includes(k)) {
+        const amount = BETS[Number(k) - 1];
+        if (amount <= cap) onBet(amount);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [busy, myTurn, myBet, myInsurance, waiting, legal, pending, onAct]);
+  }, [myTurn, canBet, legal, cap, onBet, onPlay]);
 
-  const wrap = 'safe-bottom border-t border-white/10 bg-ink/85 px-3 pt-3 backdrop-blur-md';
+  const wrap = 'safe-bottom border-t border-white/10 bg-ink/90 px-3 pt-3 backdrop-blur-md';
 
-  if (view.phase === 'finished' && !busy) {
+  if (finished) {
     return (
       <div className={wrap}>
-        <button className="btn-brass h-14 w-full text-lg" onClick={onResults}>
-          See your results
+        <button className="btn-brass mx-auto flex h-14 w-full max-w-md text-lg" onClick={onResults}>
+          See results
         </button>
       </div>
     );
   }
 
-  if (myBet) {
+  if (canBet || (busy && waiting === null && view.phase !== 'playing')) {
     return (
       <div className={wrap}>
-        <div className="mx-auto flex max-w-xl flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex gap-1.5 sm:gap-2">
-              {CHIP_VALUES.map((v) => (
-                <button
-                  key={v}
-                  className="rounded-full transition hover:-translate-y-0.5 active:scale-90 disabled:opacity-30"
-                  disabled={busy || pending + v > max}
-                  onClick={() => {
-                    sfx.chip();
-                    setPending((p) => clamp(p + v));
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    setPending((p) => clamp(p - v));
-                  }}
-                  aria-label={`Add $${v}`}
-                >
-                  <ChipFace amount={v} size={46} />
-                </button>
-              ))}
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] font-bold tracking-[0.2em] text-ivory/50 uppercase">Bet</div>
-              <div className="money font-display text-3xl font-bold text-brass-light">${pending}</div>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <button className="btn-ghost h-12 px-3 text-sm" disabled={busy} onClick={() => setPending(min)}>
-              Min
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-2">
+          {BETS.map((amount, i) => (
+            <button
+              key={amount}
+              disabled={!canBet || amount > cap}
+              onClick={() => {
+                sfx.chip();
+                onBet(amount);
+              }}
+              className="btn h-16 flex-col gap-0.5 rounded-2xl bg-white/6 ring-1 ring-white/12 hover:bg-white/12"
+              aria-label={`Bet $${amount}`}
+            >
+              <ChipFace amount={amount} size={34} />
+              <span className="money text-xs font-bold">
+                ${amount}
+                <span className="kbd">{i + 1}</span>
+              </span>
             </button>
-            <button className="btn-ghost h-12 px-3 text-sm" disabled={busy} onClick={() => setPending(clamp(pending / 2))}>
-              ½
-            </button>
-            <button className="btn-ghost h-12 px-3 text-sm" disabled={busy || pending * 2 > max} onClick={() => setPending(clamp(pending * 2))}>
-              2×
-            </button>
-            <button className="btn-ghost h-12 px-3 text-sm" disabled={busy} onClick={() => setPending(max)}>
-              Max
-            </button>
-            <button className="btn-brass h-12 flex-1 text-base" disabled={busy || pending < min} onClick={() => onAct({ type: 'bet', amount: pending })}>
-              Deal <span className="kbd">↵</span>
-            </button>
-          </div>
+          ))}
         </div>
-      </div>
-    );
-  }
-
-  if (myInsurance) {
-    return (
-      <div className={wrap}>
-        <div className="mx-auto flex max-w-xl flex-col gap-2">
-          <p className="text-center text-sm">
-            Insurance for <b className="text-brass-light">{formatMoney(seat.bet / 2)}</b>?
-          </p>
-          <div className="flex gap-2">
-            <button className="btn-ghost h-12 flex-1" disabled={busy} onClick={() => onAct({ type: 'insurance', take: false })}>
-              No <span className="kbd">N</span>
-            </button>
-            <button className="btn-brass h-12 flex-1" disabled={busy} onClick={() => onAct({ type: 'insurance', take: true })}>
-              Yes <span className="kbd">Y</span>
-            </button>
-          </div>
-          {coach && <p className="text-center text-[11px] text-win">Coach: No</p>}
-        </div>
-      </div>
-    );
-  }
-
-  if (waiting?.for === 'nextRound' && !busy) {
-    return (
-      <div className={wrap}>
-        <button className="btn-brass mx-auto flex h-14 w-full max-w-xl text-lg" onClick={() => onAct({ type: 'nextRound' })}>
-          Next hand <span className="kbd">↵</span>
-        </button>
+        <p className="mt-1.5 h-4 text-center text-[11px] text-ivory/45">{canBet ? 'Pick your bet' : ''}</p>
       </div>
     );
   }
 
   return (
     <div className={wrap}>
-      <div className="mx-auto grid max-w-xl grid-cols-5 gap-1.5 sm:gap-2">
-        {PLAY_BUTTONS.map((b) => {
-          const enabled = myTurn && !busy && legal.includes(b.action);
-          const primary = b.action === 'hit' || b.action === 'stand';
+      <div className="mx-auto grid max-w-md grid-cols-4 gap-2">
+        {PLAYS.map((p) => {
+          const enabled = myTurn && legal.includes(p.action);
           return (
             <button
-              key={b.action}
+              key={p.action}
               disabled={!enabled}
-              onClick={() => onAct({ type: b.action })}
-              className={`${primary ? 'btn-brass' : 'btn-ghost'} h-14 flex-col gap-0 text-[13px] sm:text-sm ${
-                hint === b.action ? 'outline-4 outline-offset-2 outline-win' : ''
-              }`}
+              onClick={() => onPlay(p.action)}
+              className={`${p.action === 'hit' || p.action === 'stand' ? 'btn-brass' : 'btn-ghost'} h-16 flex-col gap-0 text-[15px]`}
             >
-              {b.label}
-              <span className="kbd !ml-0">{b.key}</span>
+              {p.label}
+              <span className="kbd !ml-0">{p.key}</span>
             </button>
           );
         })}
       </div>
-      <p className="mt-2 h-4 text-center text-[11px] text-ivory/50">
-        {hint ? (
-          <span className="text-win">Coach: {ACTION_LABEL[hint]}</span>
-        ) : myTurn ? (
-          'Your move'
-        ) : null}
-      </p>
+      <p className="mt-1.5 h-4 text-center text-[11px] text-ivory/45">{myTurn ? 'Your move' : ''}</p>
     </div>
   );
 }

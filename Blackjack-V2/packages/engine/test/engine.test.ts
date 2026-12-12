@@ -12,6 +12,8 @@ import {
   trueCount,
   dayNumber,
   DAILY_CONFIG,
+  FULL_RULES,
+  shareText,
 } from '../src/index.ts';
 
 /**
@@ -19,7 +21,7 @@ import {
  * Deal order (1 seat): P1, D-up, P2, D-hole, then hits in order.
  */
 function rigged(cards: string[], seats = 1): TableState {
-  const t = createTable('test', Array.from({ length: seats }, (_, i) => ({ kind: 'human' as const, name: `P${i}` })));
+  const t = createTable('test', Array.from({ length: seats }, (_, i) => ({ kind: 'human' as const, name: `P${i}` })), FULL_RULES);
   t.shoe.cards = [...cards, ...t.shoe.cards];
   return t;
 }
@@ -261,6 +263,20 @@ describe('helpers', () => {
     expect(trueCount(-7, 150)).toBe(-3); // -7 // 3
     expect(trueCount(5, 10)).toBe(5);
   });
+  it('daily rules: no insurance, no surrender', () => {
+    let s = createTable('d', [{ kind: 'human', name: 'Me' }]);
+    s.shoe.cards = ['TS', 'AH', '6D', '9C', ...s.shoe.cards];
+    s = apply(s, { type: 'bet', seat: 0, amount: 100 }).state;
+    expect(s.phase).toBe('playing'); // Ace up, but no insurance step
+    expect(legalActions(s)).not.toContain('surrender');
+    expect(() => apply(s, { type: 'bet', seat: 0, amount: 300 })).toThrow();
+  });
+
+  it('shares Wordle-style rows of five', () => {
+    const text = shareText({ day: '2026-11-17', bankroll: 1340, start: 1000, grid: '🟩⬛🟨⬜🟩🟩🟩⬛⬛🟩', botsBeaten: 3, botsTotal: 4, rank: 12, url: 'x' });
+    expect(text).toBe('Blackjack Daily #1  +$340\n🟩⬛🟨⬜🟩\n🟩🟩⬛⬛🟩\n🤖 3/4  🏆 #12\nx');
+  });
+
   it('numbers days from launch', () => {
     expect(dayNumber('2026-11-17')).toBe(1);
     expect(dayNumber('2026-12-17')).toBe(31);

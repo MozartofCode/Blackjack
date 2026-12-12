@@ -1,9 +1,7 @@
 # ♠ Blackjack Daily
 
-A once-a-day blackjack game, Wordle style. Everyone gets the **same shuffled shoe**, plays
-**20 hands with $1,000 in play chips**, and sits at a 5-seat table with four of Bertan's AI bots.
-Finish with the biggest bankroll to top the daily, monthly and all-time leaderboards, then share
-your emoji grid.
+Wordle, but blackjack. One table a day, the same cards for everyone: play **10 hands with $1,000**
+next to four of Bertan's AI bots, then share your tiles and see where you rank.
 
 Play money only. No real-money gambling.
 
@@ -11,22 +9,27 @@ This folder is a self-contained project inside the repo. It **reads** the origin
 models in `../Backend/Bots` (via `tools/export_models.py`) but never modifies anything outside
 `Blackjack-V2/`.
 
-## Modes
+## How it plays
 
-| Mode | Ranked | Runs |
-|---|---|---|
-| **Daily Table #N** | ✅ (online) | Server-side in a Supabase Edge Function, so the shoe never reaches the browser |
-| **Practice** | – | In the browser. Coach toggle shows basic strategy and the Hi-Lo count |
-| **Bot Lounge** | – | In the browser. All six bots play nonstop with live profit sparklines |
+- One screen: header (help · title · stats), a row of 10 tiles that fill in as you play, the table, and the action bar.
+- Tap a chip ($10 / $50 / $100 / $250) to bet and deal; then Hit, Stand, Double or Split.
+- After hand 10 the stats panel opens: profit, a 2×5 tile grid, "beat N of 4 bots", a countdown, Share, and the
+  Today / Month / All-time leaderboard (people only; bots compete at your table).
+- Tiles: 🟩 win · 🟨 blackjack · ⬜ push · ⬛ loss. Share text:
 
-Without Supabase configured, the Daily Table runs offline (seeded by date, saved on-device,
-refresh-proof via action-log replay) and the leaderboard shows your local history.
+```
+Blackjack Daily #26  +$395
+🟩🟩⬛⬛🟩
+🟩🟨🟨🟩🟨
+🤖 4/4  🏆 #12
+```
 
 ## Rules
 
 6 decks · dealer stands on soft 17 · blackjack pays 3:2 · dealer peeks on A/10 · double any two
-(incl. after split) · split to 4 hands, split Aces get one card · late surrender · insurance 2:1 ·
-bets $10–$500 in $10 steps · reshuffle at 75% penetration.
+(incl. after split) · split to 4 hands, split Aces get one card · no insurance or surrender on the
+daily table · bets $10–$250 · reshuffle at 75% penetration. (`FULL_RULES` in the engine turns
+insurance, surrender and $500 bets back on.)
 
 ## The bots
 

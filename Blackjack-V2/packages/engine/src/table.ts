@@ -129,7 +129,7 @@ export function legalActions(s: Pick<TableState, 'phase' | 'turn' | 'seats' | 'c
     ) {
       out.push('split');
     }
-    if (!hand.fromSplit && seat.hands.length === 1) out.push('surrender');
+    if (s.config.surrender && !hand.fromSplit && seat.hands.length === 1) out.push('surrender');
   }
   return out;
 }
@@ -222,7 +222,7 @@ function dealRound(s: TableState, events: GameEvent[]) {
   }
 
   const up = s.dealer.cards[0];
-  if (rankOf(up) === 'A') {
+  if (rankOf(up) === 'A' && s.config.insurance) {
     s.phase = 'insurance';
     events.push({ t: 'insuranceOffer' });
     for (const seat of seats) {

@@ -52,7 +52,7 @@ export function runBots(state: TableState, models: ModelBundle, autoNextRound = 
       const bot = seatsAwaitingBet(s).find((x) => x.kind === 'bot');
       if (!bot) break;
       const choice = botBet(s, bot.id);
-      events.push({ t: 'note', seat: bot.id, text: choice.note });
+      if (choice.note) events.push({ t: 'note', seat: bot.id, text: choice.note });
       step(apply(s, { type: 'bet', seat: bot.id, amount: choice.value }));
     } else if (s.phase === 'insurance') {
       const bot = seatsAwaitingInsurance(s).find((x) => x.kind === 'bot');

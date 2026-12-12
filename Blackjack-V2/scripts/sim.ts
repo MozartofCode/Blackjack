@@ -1,6 +1,6 @@
 // Headless simulation: all six bots at one table for N rounds.
 // Usage: npm run sim -- --hands 100000
-import { DAILY_CONFIG, apply, createTable } from '@bj/engine';
+import { FULL_RULES as DAILY_CONFIG, apply, createTable } from '@bj/engine';
 import { BOTS, type BotId, runBots } from '@bj/bots';
 import { models } from '@bj/bots/bundle';
 

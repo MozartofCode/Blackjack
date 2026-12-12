@@ -45,7 +45,7 @@ export function botBet(state: TableState, seatId: number): BotChoice<number> {
   const seat = state.seats[seatId];
   const tc = trueCount(state.runningCount, cardsRemaining(state));
   const amount = hiLoBet(seat.bankroll, tc, state.config);
-  return { value: amount, note: `Bets $${amount}` };
+  return { value: amount, note: '' };
 }
 
 function predict(id: BotId, m: ModelBundle, x: Float64Array): Prediction {

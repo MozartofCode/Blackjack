@@ -19,14 +19,20 @@ export function msUntilNextDay(now: Date = new Date()): number {
   return next - now.getTime();
 }
 
-/** One emoji per round for the share card. */
+export type Tile = 'win' | 'blackjack' | 'push' | 'loss';
+
+/** One tile per hand, Wordle style. */
+export function roundTile(r: Pick<RoundSummary, 'results' | 'net'>): Tile {
+  if (r.results.includes('blackjack') && r.net > 0) return 'blackjack';
+  if (r.net > 0) return 'win';
+  if (r.net < 0) return 'loss';
+  return 'push';
+}
+
+const TILE_EMOJI: Record<Tile, string> = { win: '🟩', blackjack: '🟨', push: '⬜', loss: '⬛' };
+
 export function roundEmoji(r: RoundSummary): string {
-  if (r.results.includes('blackjack')) return '🟨';
-  if (r.split) return '✂️';
-  if (r.doubled) return r.net > 0 ? '💥' : '2️⃣';
-  if (r.net > 0) return '🟩';
-  if (r.net < 0) return '🟥';
-  return '⬜';
+  return TILE_EMOJI[roundTile(r)];
 }
 
 export function shareGrid(history: RoundSummary[], seat: number): string {
@@ -50,15 +56,13 @@ export interface ShareInput {
   url: string;
 }
 
+export const signedMoney = (n: number) => `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}`;
+
+/** Wordle-style share: title line, tiles in rows of 5, one summary line, link. */
 export function shareText(i: ShareInput): string {
-  const profit = i.bankroll - i.start;
-  const pct = Math.round((profit / i.start) * 100);
-  const lines = [
-    `Blackjack Daily #${dayNumber(i.day)} 💰 ${formatMoney(i.bankroll)} (${pct >= 0 ? '+' : ''}${pct}%)`,
-    [i.rank ? `🏆 #${i.rank}${i.players ? ` of ${i.players.toLocaleString('en-US')}` : ''}` : null,
-      `beat ${i.botsBeaten}/${i.botsTotal} bots 🤖`].filter(Boolean).join(' · '),
-    i.grid,
-    i.url,
-  ];
-  return lines.join('\n');
+  const tiles = Array.from(i.grid);
+  const rows: string[] = [];
+  for (let k = 0; k < tiles.length; k += 5) rows.push(tiles.slice(k, k + 5).join(''));
+  const summary = [`🤖 ${i.botsBeaten}/${i.botsTotal}`, i.rank ? `🏆 #${i.rank}` : null].filter(Boolean).join('  ');
+  return [`Blackjack Daily #${dayNumber(i.day)}  ${signedMoney(i.bankroll - i.start)}`, ...rows, summary, i.url].join('\n');
 }

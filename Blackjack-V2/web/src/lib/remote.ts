@@ -1,7 +1,7 @@
 // Ranked Daily Table: every action goes to the `daily` Edge Function, which
 // holds the shoe. The client only ever sees the public view.
 import type { HumanAction, StepResult, TableDriver } from '../game/driver';
-import type { RankInfo } from '../components/Results';
+import type { RankInfo } from '../components/Dashboard';
 import { callDaily } from './supabase';
 
 interface DailyResponse extends StepResult {

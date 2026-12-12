@@ -13,18 +13,33 @@ export interface TableConfig {
   maxRounds: number;
   maxHands: number;
   dealerHitsSoft17: boolean;
+  /** Offer insurance when the dealer shows an Ace. */
+  insurance: boolean;
+  /** Allow late surrender on the first two cards. */
+  surrender: boolean;
 }
 
 export const DAILY_CONFIG: TableConfig = {
   decks: 6,
   penetration: 0.75,
   minBet: 10,
-  maxBet: 500,
+  maxBet: 250,
   betStep: 10,
   startingBankroll: 1000,
-  maxRounds: 20,
+  maxRounds: 10,
   maxHands: 4,
   dealerHitsSoft17: false,
+  insurance: false,
+  surrender: false,
+};
+
+/** Every rule switched on (practice tables, tests, simulations). */
+export const FULL_RULES: TableConfig = {
+  ...DAILY_CONFIG,
+  maxBet: 500,
+  maxRounds: 20,
+  insurance: true,
+  surrender: true,
 };
 
 export type SeatKind = 'human' | 'bot' | 'empty';

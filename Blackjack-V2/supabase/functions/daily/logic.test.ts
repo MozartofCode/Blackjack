@@ -109,11 +109,11 @@ describe('daily edge function logic', () => {
     await expect(actRun(store, 'nobody', a.day, { type: 'nextRound' }, NOW, models)).rejects.toMatchObject({ status: 404 });
   });
 
-  it('finishes after 20 hands, ranks players, and locks the run', async () => {
+  it('finishes after the daily hands, ranks players, and locks the run', async () => {
     const { store } = memoryStore();
     const alice = await playOut(store, 'alice', await startRun(store, 'alice', NOW, models, secret));
     expect(alice.status).toBe('finished');
-    expect(alice.view.round).toBe(20);
+    expect(alice.view.round).toBe(10);
     expect(alice.rank).toEqual({ rank: 1, players: 1 });
 
     const bob = await playOut(store, 'bob', await startRun(store, 'bob', NOW, models, secret));

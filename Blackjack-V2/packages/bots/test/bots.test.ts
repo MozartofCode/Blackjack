@@ -84,7 +84,7 @@ describe('betting', () => {
     expect(originalBettingStrategy(150, 5)).toBe(150);
   });
   it('fits table limits', () => {
-    expect(hiLoBet(5000, 9, DAILY_CONFIG)).toBe(500);
+    expect(hiLoBet(5000, 9, DAILY_CONFIG)).toBe(250);
     expect(hiLoBet(155, 5, DAILY_CONFIG)).toBe(150);
     expect(hiLoBet(1000, -3, DAILY_CONFIG)).toBe(10);
   });
@@ -115,11 +115,11 @@ describe('daily table', () => {
     expect(events.filter((e) => e.t === 'bet')).toHaveLength(4);
   });
 
-  it('a bots-only table plays all 20 hands deterministically', () => {
+  it('a bots-only table plays every daily hand deterministically', () => {
     const run = () => simulateToEnd(createTable('2026-11-17', dailySeats('2026-11-17', null)), models);
     const a = run();
     expect(a.phase).toBe('finished');
-    expect(a.round).toBe(20);
+    expect(a.round).toBe(DAILY_CONFIG.maxRounds);
     expect(JSON.stringify(a)).toBe(JSON.stringify(run()));
     for (const seat of a.seats.filter((x) => x.kind === 'bot')) {
       expect(BOTS[seat.botId as keyof typeof BOTS]).toBeDefined();
