@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { type PlayAction, type PublicTable, dayNumber, handTotal, roundTile, seatWorth } from '@bj/engine';
+import { type PlayAction, type PublicTable, dayNumber, formatMoney, handTotal, roundTile, seatWorth } from '@bj/engine';
 import type { BotId } from '@bj/bots';
 import { useGame } from '../game/store';
 import { ActionBar } from './ActionBar';
@@ -35,6 +35,39 @@ function Dealer({ view }: { view: PublicTable }) {
   );
 }
 
+interface Outcome {
+  key: string;
+  label: string;
+  net: number;
+}
+
+/** Your hand's result, big and centered: the one thing the player cares about. */
+function useOutcome(view: PublicTable | null, human: number | null): Outcome | null {
+  const [shown, setShown] = useState<Outcome | null>(null);
+  const hands = view && human != null ? view.seats[human].hands : [];
+  const done = hands.length > 0 && hands.every((h) => h.result);
+  const net = hands.reduce((a, h) => a + (h.net ?? 0), 0);
+  const key = done && view ? `${view.round}` : '';
+
+  useEffect(() => {
+    if (!key) return;
+    const label = hands.some((h) => h.result === 'blackjack')
+      ? 'Blackjack!'
+      : net > 0
+        ? 'You win'
+        : net < 0
+          ? hands.every((h) => h.result === 'bust')
+            ? 'Bust'
+            : 'Dealer wins'
+          : 'Push';
+    setShown({ key, label, net });
+    const t = setTimeout(() => setShown(null), 1700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return shown;
+}
+
 interface Props {
   day: string;
   onHelp: () => void;
@@ -45,6 +78,7 @@ interface Props {
 export function Game({ day, onHelp, onDashboard }: Props) {
   const { display: view, waiting, busy, notes, banner, act, driver, error } = useGame();
   const [info, setInfo] = useState<BotId | null>(null);
+  const outcome = useOutcome(view, driver?.humanSeat ?? null);
 
   const onBet = useCallback(
     async (amount: number) => {
@@ -143,6 +177,31 @@ export function Game({ day, onHelp, onDashboard }: Props) {
             </div>
           </div>
         </div>
+
+        <AnimatePresence>
+          {outcome && (
+            <motion.div
+              key={outcome.key}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+              className="pointer-events-none absolute inset-x-0 top-[26%] z-40 flex justify-center sm:top-[30%]"
+              role="status"
+            >
+              <div className="flex flex-col items-center rounded-3xl bg-ink/80 px-8 py-4 shadow-2xl ring-1 ring-white/10 backdrop-blur-sm">
+                <span className="text-sm font-bold tracking-widest text-ivory/70 uppercase">{outcome.label}</span>
+                <span
+                  className={`money font-display text-5xl font-black ${
+                    outcome.net > 0 ? 'text-win' : outcome.net < 0 ? 'text-lose' : 'text-ivory/80'
+                  }`}
+                >
+                  {outcome.net === 0 ? '±$0' : `${outcome.net > 0 ? '+' : '−'}${formatMoney(Math.abs(outcome.net))}`}
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {banner && (

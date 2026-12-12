@@ -5,32 +5,50 @@ import { Avatar } from './Avatar';
 import { Card, type CardSize } from './Card';
 import { Chip } from './Chip';
 
-const RESULT_STYLE: Record<string, string> = {
-  win: 'bg-win text-ink',
-  blackjack: 'bg-brass-light text-ink',
-  push: 'bg-push text-ink',
-  lose: 'bg-lose text-white',
-  bust: 'bg-lose text-white',
-  surrender: 'bg-push text-ink',
-};
-const RESULT_LABEL: Record<string, string> = {
-  win: 'Win',
-  blackjack: 'Blackjack!',
-  push: 'Push',
-  lose: 'Lose',
-  bust: 'Bust',
-  surrender: 'Surrender',
-};
+const money = (n: number) => (n === 0 ? 'Push' : `${n > 0 ? '+' : '−'}${formatMoney(Math.abs(n))}`);
+const tone = (n: number) => (n > 0 ? 'bg-win text-ink' : n < 0 ? 'bg-lose text-white' : 'bg-push text-ink');
 
-export function HandView({ hand, size, active, overlap }: { hand: Hand; size: CardSize; active: boolean; overlap: string }) {
+/** Small money tag. Sits above cards, never on them. */
+function ResultTag({ net, small }: { net: number; small?: boolean }) {
+  return (
+    <motion.span
+      initial={{ scale: 0.5, opacity: 0, y: 6 }}
+      animate={{ scale: 1, opacity: 1, y: 0 }}
+      className={`money rounded-full font-extrabold shadow-lg ${small ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'} ${tone(net)}`}
+    >
+      {money(net)}
+    </motion.span>
+  );
+}
+
+export function HandView({
+  hand,
+  size,
+  active,
+  overlap,
+  tagSlot,
+}: {
+  hand: Hand;
+  size: CardSize;
+  active: boolean;
+  overlap: string;
+  /** Reserve a row above the cards for this hand's result tag (your seat). */
+  tagSlot?: boolean;
+}) {
   const { total, soft } = handTotal(hand.cards);
   const showTotal = hand.cards.length >= 2 || (hand.cards.length === 1 && hand.fromSplit);
+  const lost = hand.result === 'bust' || hand.result === 'lose' || hand.surrendered;
   return (
-    <div className={`relative flex flex-col items-center transition ${active ? '' : hand.result ? '' : 'opacity-95'}`}>
+    <div className="relative flex flex-col items-center">
+      {tagSlot && (
+        <div className="mb-1 flex h-6 items-end">
+          <AnimatePresence>{hand.result && <ResultTag net={hand.net ?? 0} />}</AnimatePresence>
+        </div>
+      )}
       <div className={`relative flex ${active ? 'drop-shadow-[0_0_14px_rgba(240,201,119,.55)]' : ''}`}>
         {hand.cards.map((c, i) => (
           <div key={`${i}-${c}`} className={i ? overlap : ''} style={{ zIndex: i }}>
-            <Card card={c} size={size} index={i} dim={hand.result === 'bust' || hand.surrendered} />
+            <Card card={c} size={size} index={i} dim={lost} />
           </div>
         ))}
       </div>
@@ -46,18 +64,6 @@ export function HandView({ hand, size, active, overlap }: { hand: Hand; size: Ca
         )}
         {hand.doubled && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-bold">×2</span>}
       </div>
-      <AnimatePresence>
-        {hand.result && (
-          <motion.span
-            initial={{ scale: 0.4, opacity: 0, y: 6 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            className={`absolute -top-3 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider shadow-lg ${RESULT_STYLE[hand.result]}`}
-          >
-            {RESULT_LABEL[hand.result]}
-            {hand.net ? ` ${hand.net > 0 ? '+' : '−'}${formatMoney(Math.abs(hand.net))}` : ''}
-          </motion.span>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
@@ -77,6 +83,8 @@ export function SeatView({ seat, you, activeHand, note, onInfo, compact }: SeatP
   const bot = seat.botId ? BOTS[seat.botId as BotId] : null;
   const isTurn = activeHand !== null;
   const empty = seat.kind === 'empty';
+  const settled = seat.hands.length > 0 && seat.hands.every((h) => h.result);
+  const seatNet = seat.hands.reduce((a, h) => a + (h.net ?? 0), 0);
 
   if (empty) return <div className="min-w-0 flex-1" />;
 
@@ -85,7 +93,8 @@ export function SeatView({ seat, you, activeHand, note, onInfo, compact }: SeatP
       {/* Speech bubble */}
       <div className="pointer-events-none absolute -top-8 z-20 flex w-[140%] justify-center">
         <AnimatePresence mode="wait">
-          {note && !you && (
+          {!you && settled && <ResultTag key="result" net={seatNet} small />}
+          {note && !you && !settled && (
             <motion.div
               key={note.key}
               initial={{ opacity: 0, y: 6, scale: 0.9 }}
@@ -100,9 +109,16 @@ export function SeatView({ seat, you, activeHand, note, onInfo, compact }: SeatP
       </div>
 
       {/* Hands */}
-      <div className={`flex items-end justify-center gap-2 ${you ? 'min-h-[128px] sm:min-h-[140px]' : compact ? 'min-h-[76px]' : 'min-h-[96px]'}`}>
+      <div className={`flex items-end justify-center gap-2 ${you ? 'min-h-[156px] sm:min-h-[168px]' : compact ? 'min-h-[76px]' : 'min-h-[96px]'}`}>
         {seat.hands.map((h, i) => (
-          <HandView key={i} hand={h} size={seat.hands.length > 2 && you ? 'md' : size} active={isTurn && activeHand === i} overlap={overlap} />
+          <HandView
+            key={i}
+            hand={h}
+            size={seat.hands.length > 2 && you ? 'md' : size}
+            active={isTurn && activeHand === i}
+            overlap={overlap}
+            tagSlot={you}
+          />
         ))}
       </div>
 
