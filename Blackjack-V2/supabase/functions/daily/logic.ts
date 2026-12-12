@@ -53,6 +53,8 @@ export interface Store {
   /** Optimistic update: only applies if `version` still matches. */
   updateRun(id: string, version: number, patch: Partial<RunRow>): Promise<boolean>;
   rank(day: string, bankroll: number, finishedAt: string): Promise<{ rank: number; players: number }>;
+  /** Erase every game and score of one player. */
+  deletePlayer(userId: string): Promise<void>;
 }
 
 export interface DailyResponse {
@@ -191,4 +193,10 @@ export async function actRun(
   const updated: RunRow = { ...run, ...patch } as RunRow;
   if (updated.status === 'finished') rank = await store.rank(day, updated.final_bankroll!, updated.finished_at!);
   return respond(updated, result.events, rank);
+}
+
+/** "Delete my data": only someone holding the player key can reach their own id. */
+export async function deletePlayer(store: Store, userId: string): Promise<{ deleted: true }> {
+  await store.deletePlayer(userId);
+  return { deleted: true };
 }

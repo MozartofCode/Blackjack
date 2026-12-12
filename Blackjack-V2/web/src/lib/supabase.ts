@@ -1,5 +1,5 @@
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
-import { load, save } from './storage';
+import { clearAll, load, save } from './storage';
 
 let client: SupabaseClient | null = null;
 
@@ -14,16 +14,21 @@ export function supabase(): SupabaseClient {
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
   Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 
+let currentKey: string | null = null;
+
 /**
  * A random secret that identifies this browser as a player (no signup).
  * The server only stores sha256(key), which is also the public player id.
  */
 export function playerKey(): string {
+  // Kept in memory too, so the game still works when storage is blocked.
+  if (currentKey) return currentKey;
   let key = load<string | null>('playerKey', null);
   if (!key || !/^[0-9a-f]{64}$/.test(key)) {
     key = hex(crypto.getRandomValues(new Uint8Array(32)));
     save('playerKey', key);
   }
+  currentKey = key;
   return key;
 }
 
@@ -51,14 +56,12 @@ export async function callDaily<T>(body: Record<string, unknown>): Promise<T> {
   return data;
 }
 
-export async function getNickname(): Promise<string | null> {
-  const id = await ensureUser();
-  const { data } = await supabase().from('profiles').select('nickname').eq('id', id).maybeSingle();
-  return (data?.nickname as string | undefined) ?? null;
-}
-
-export async function setNickname(nickname: string): Promise<void> {
-  const clean = nickname.trim();
-  if (!/^[A-Za-z0-9_\- ]{2,16}$/.test(clean)) throw new Error('2–16 letters, numbers, spaces, - or _');
-  await callDaily({ op: 'nickname', nickname: clean });
+/**
+ * Erase this player everywhere: games and scores on the server, then
+ * everything this site saved in the browser. The server goes first, because
+ * the player key is the only proof of which data is ours.
+ */
+export async function deleteMyData(online: boolean): Promise<void> {
+  if (online) await callDaily({ op: 'delete' });
+  clearAll();
 }

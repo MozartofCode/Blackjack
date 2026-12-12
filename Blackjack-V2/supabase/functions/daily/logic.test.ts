@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { legalActions } from '@bj/engine';
 import { HUMAN_SEAT } from '@bj/bots';
 import { models } from '@bj/bots/bundle';
-import { type ClientAction, type DailyResponse, type RunRow, type Store, type TableRow, actRun, startRun } from './logic.ts';
+import { type ClientAction, type DailyResponse, type RunRow, type Store, type TableRow, actRun, deletePlayer, startRun } from './logic.ts';
 
 /** In-memory stand-in for Postgres with the same conflict/version semantics. */
 function memoryStore() {
@@ -43,6 +43,9 @@ function memoryStore() {
         (r) => r.final_bankroll! > bankroll || (r.final_bankroll === bankroll && r.finished_at! < finishedAt),
       );
       return { rank: better.length + 1, players: done.length };
+    },
+    async deletePlayer(userId) {
+      for (const [k, r] of runs) if (r.user_id === userId) runs.delete(k);
     },
   };
   return { store, tables, runs, botResults };
@@ -137,6 +140,17 @@ describe('daily edge function logic', () => {
     // ...but a refresh resumes the same game, it doesn't reshuffle.
     const again = await startRun(store, 'p1', NOW, models, secret);
     expect(JSON.stringify(again.view.seats.map((x) => x.hands.map((h) => h.cards)))).toBe(hands[0]);
+  });
+
+  it('deletes one player without touching anyone else', async () => {
+    const { store, runs } = memoryStore();
+    const alice = await startRun(store, 'alice', NOW, models, secret);
+    await startRun(store, 'bob', NOW, models, secret);
+    await deletePlayer(store, 'alice');
+    expect([...runs.values()].map((r) => r.user_id)).toEqual(['bob']);
+    // A move sent after deleting can't bring the game back.
+    await expect(actRun(store, 'alice', alice.day, { type: 'bet', amount: 10 }, NOW, models)).rejects.toMatchObject({ status: 404 });
+    await deletePlayer(store, 'nobody'); // nothing to delete is fine
   });
 
   it('detects a concurrent move from another device', async () => {

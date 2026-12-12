@@ -1,14 +1,14 @@
 // Supabase Edge Function: POST /functions/v1/daily
 //   { op: 'start', playerKey }                  → start or resume today's run
 //   { op: 'act', playerKey, day, action }       → apply a player action
-//   { op: 'nickname', playerKey, nickname }     → set the leaderboard name
+//   { op: 'delete', playerKey }                 → erase this player's games and scores
 //
 // Players are identified by sha256(playerKey): a random secret each browser
 // generates and keeps, so there is no signup. The shoe and hole card never
 // leave this function (see publicView).
 import { createClient } from '@supabase/supabase-js';
 import type { ModelBundle } from '@bj/bots';
-import { HttpError, type RunRow, type Store, type TableRow, actRun, startRun } from './logic.ts';
+import { HttpError, type RunRow, type Store, type TableRow, actRun, deletePlayer, startRun } from './logic.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -102,15 +102,14 @@ const store: Store = {
     if (total.error) throw total.error;
     return { rank: (better.count ?? 0) + 1, players: total.count ?? 0 };
   },
+  async deletePlayer(userId) {
+    // Runs first: a game in progress can't then finish and write a new score.
+    for (const table of ['daily_runs', 'daily_scores']) {
+      const { error } = await admin.from(table).delete().eq('user_id', userId);
+      if (error) throw error;
+    }
+  },
 };
-
-async function setNickname(userId: string, raw: unknown) {
-  const nickname = typeof raw === 'string' ? raw.trim() : '';
-  if (!/^[A-Za-z0-9_\- ]{2,16}$/.test(nickname)) throw new HttpError(400, '2–16 letters, numbers, spaces, - or _');
-  const { error } = await admin.from('profiles').upsert({ id: userId, nickname });
-  if (error) throw error.code === '23505' ? new HttpError(409, 'That nickname is taken') : error;
-  return { nickname };
-}
 
 const secret = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -129,7 +128,7 @@ Deno.serve(async (req) => {
     let result;
     if (body.op === 'start') result = await startRun(store, userId, now, await loadModels(), secret);
     else if (body.op === 'act') result = await actRun(store, userId, String(body.day), body.action, now, await loadModels());
-    else if (body.op === 'nickname') result = await setNickname(userId, body.nickname);
+    else if (body.op === 'delete') result = await deletePlayer(store, userId);
     else throw new HttpError(400, 'Unknown op');
     return new Response(JSON.stringify(result), { headers });
   } catch (err) {

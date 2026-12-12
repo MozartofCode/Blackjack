@@ -24,3 +24,12 @@ export function remove(key: string): void {
     /* ignore */
   }
 }
+
+/** Remove everything this site saved in the browser. */
+export function clearAll(): void {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('bjd:')) localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}

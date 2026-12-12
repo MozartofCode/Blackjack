@@ -106,14 +106,15 @@ or email.
 | Where | What | Why |
 |---|---|---|
 | Your browser (local storage) | A random player key, your stats, and small settings | To remember you on this device |
-| The game's database | A hash of that key, your cards, bets and results, and when you played | To run the game and the leaderboard |
+| The game's database | A hash of that key, your cards, bets and results, and when you played | To run the game. Cleared after 30 days; scores stay |
 | Public leaderboard | An auto-generated name like "Lucky Fox" and your score | So players can compare |
 
 The database runs on Supabase. Like any website, the hosting providers may log technical details
 such as IP addresses. Scores are public, including the hashed ID behind them.
 
-Clearing this site's data in your browser removes everything stored on your device and makes you a
-new player. Past scores stay on the server, not linked to your name or email.
+To erase everything, use **Delete my data** on the game's About page. It removes your games and scores
+from the server and everything saved in your browser. Do this before clearing your browser's data:
+the key stored there is the only way to tell which scores are yours.
 
 ## Disclaimer
 
