@@ -3,7 +3,7 @@ import { type Hand, type Seat as SeatT, formatMoney, handTotal } from '@bj/engin
 import { BOTS, type BotId } from '@bj/bots';
 import { Avatar } from './Avatar';
 import { Card, type CardSize } from './Card';
-import { Chip } from './Chip';
+import { Chip, ChipFace } from './Chip';
 
 const money = (n: number) => (n === 0 ? 'Push' : `${n > 0 ? '+' : '−'}${formatMoney(Math.abs(n))}`);
 const tone = (n: number) => (n > 0 ? 'bg-win text-ink' : n < 0 ? 'bg-lose text-white' : 'bg-push text-ink');
@@ -68,83 +68,114 @@ export function HandView({
   );
 }
 
-interface SeatProps {
+/** A seat's cards, with the bot's speech bubble or result tag above them. */
+export function SeatHands({
+  seat,
+  you,
+  activeHand,
+  note,
+  size,
+}: {
   seat: SeatT;
   you?: boolean;
   activeHand: number | null;
   note?: { text: string; key: number };
-  onInfo?: () => void;
-  compact?: boolean;
-}
-
-export function SeatView({ seat, you, activeHand, note, onInfo, compact }: SeatProps) {
-  const size: CardSize = you ? 'lg' : compact ? 'sm' : 'md';
-  const overlap = you ? '-ml-9 sm:-ml-10' : compact ? '-ml-6' : '-ml-8';
-  const bot = seat.botId ? BOTS[seat.botId as BotId] : null;
-  const isTurn = activeHand !== null;
-  const empty = seat.kind === 'empty';
+  size: CardSize;
+}) {
+  const overlap = size === 'lg' ? '-ml-9 sm:-ml-10' : size === 'md' ? '-ml-8' : '-ml-6';
   const settled = seat.hands.length > 0 && seat.hands.every((h) => h.result);
   const seatNet = seat.hands.reduce((a, h) => a + (h.net ?? 0), 0);
-
-  if (empty) return <div className="min-w-0 flex-1" />;
-
   return (
-    <div className={`relative flex min-w-0 flex-col items-center ${seat.sittingOut ? 'opacity-40' : ''}`}>
-      {/* Speech bubble */}
-      <div className="pointer-events-none absolute -top-8 z-20 flex w-[140%] justify-center">
-        <AnimatePresence mode="wait">
-          {!you && settled && <ResultTag key="result" net={seatNet} small />}
-          {note && !you && !settled && (
-            <motion.div
-              key={note.key}
-              initial={{ opacity: 0, y: 6, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4 }}
-              className="max-w-full truncate rounded-full bg-ivory px-2 py-1 text-[9px] leading-tight font-semibold text-ink shadow-xl sm:text-[11px]"
-            >
-              {note.text}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Hands */}
-      <div className={`flex items-end justify-center gap-2 ${you ? 'min-h-[156px] sm:min-h-[168px]' : compact ? 'min-h-[76px]' : 'min-h-[96px]'}`}>
+    <div className={`relative flex flex-col items-center ${seat.sittingOut ? 'opacity-40' : ''}`}>
+      {!you && (
+        <div className="pointer-events-none absolute -top-7 z-20 flex w-[160%] justify-center">
+          <AnimatePresence mode="wait">
+            {settled && <ResultTag key="result" net={seatNet} small />}
+            {note && !settled && (
+              <motion.div
+                key={note.key}
+                initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="max-w-full truncate rounded-full bg-ivory px-2 py-0.5 text-[10px] leading-tight font-semibold text-ink shadow-xl"
+              >
+                {note.text}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+      <div className="flex items-end justify-center gap-2">
         {seat.hands.map((h, i) => (
           <HandView
             key={i}
             hand={h}
-            size={seat.hands.length > 2 && you ? 'md' : size}
-            active={isTurn && activeHand === i}
+            size={seat.hands.length > 2 && size === 'lg' ? 'md' : size}
+            active={activeHand === i}
             overlap={overlap}
             tagSlot={you}
           />
         ))}
       </div>
+    </div>
+  );
+}
 
-      {/* Bet */}
-      <div className="flex h-7 items-center">
-        <AnimatePresence>{seat.bet > 0 && <Chip amount={seat.bet} key="chip" small={!you} />}</AnimatePresence>
-      </div>
-
-      {/* Nameplate */}
+/** A seat's spot on the rail. Bots: compact avatar tag. You: chip + nameplate. */
+export function SeatPlate({
+  seat,
+  you,
+  isTurn,
+  onInfo,
+  large,
+}: {
+  seat: SeatT;
+  you?: boolean;
+  isTurn: boolean;
+  onInfo?: () => void;
+  large?: boolean;
+}) {
+  const bot = seat.botId ? BOTS[seat.botId as BotId] : null;
+  if (!you) {
+    return (
       <button
         type="button"
         onClick={onInfo}
         disabled={!onInfo}
-        className={`mt-0.5 flex max-w-full items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 transition ${
-          isTurn ? 'bg-brass/25 ring-2 ring-brass-light' : 'bg-black/35 ring-1 ring-white/10'
-        } ${onInfo ? 'hover:bg-black/50' : ''}`}
+        className={`flex flex-col items-center leading-none ${seat.sittingOut ? 'opacity-40' : ''}`}
         aria-label={bot ? `${bot.name}, ${formatMoney(seat.bankroll)}. Show details` : undefined}
       >
-        <Avatar botId={seat.botId} you={you} size={you ? 30 : compact ? 22 : 26} />
-        <div className="min-w-0 text-left leading-tight">
-          <div className={`truncate font-bold ${you ? 'text-sm' : 'text-[11px]'}`}>{you ? 'You' : (bot?.handle ?? seat.name)}</div>
-          <div className={`money truncate font-semibold text-brass-light ${you ? 'text-xs' : 'text-[10px]'}`}>
-            {formatMoney(seat.bankroll)}
-          </div>
-        </div>
+        <span className={`relative rounded-full ${isTurn ? 'ring-2 ring-brass-light ring-offset-2 ring-offset-[#2b1a0e]' : ''}`}>
+          <Avatar botId={seat.botId} size={large ? 40 : 28} />
+          {seat.bet > 0 && (
+            <span className="absolute -right-2 -bottom-1">
+              <ChipFace amount={seat.bet} size={large ? 20 : 16} />
+            </span>
+          )}
+        </span>
+        <span className="mt-1 rounded-full bg-[#0b1712]/90 px-1.5 py-0.5 text-center shadow">
+          <span className={`block font-bold ${large ? 'text-xs' : 'text-[10px]'}`}>{bot?.handle ?? seat.name}</span>
+          <span className={`money block font-semibold text-brass-light ${large ? 'text-[11px]' : 'text-[9px]'}`}>{formatMoney(seat.bankroll)}</span>
+        </span>
       </button>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center">
+      <div className="flex h-6 items-center">
+        <AnimatePresence>{seat.bet > 0 && <Chip amount={seat.bet} key="chip" />}</AnimatePresence>
+      </div>
+      <div
+        className={`flex items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1 whitespace-nowrap shadow-lg transition ${
+          isTurn ? 'bg-[#3a2c12] ring-2 ring-brass-light' : 'bg-[#0b1712] ring-1 ring-white/15'
+        }`}
+      >
+        <Avatar you size={30} />
+        <div className="text-left leading-tight">
+          <div className="text-sm font-bold">You</div>
+          <div className="money text-xs font-semibold text-brass-light">{formatMoney(seat.bankroll)}</div>
+        </div>
+      </div>
     </div>
   );
 }
