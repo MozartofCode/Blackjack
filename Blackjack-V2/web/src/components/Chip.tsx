@@ -43,7 +43,7 @@ export function Chip({ amount, small }: { amount: number; small?: boolean }) {
       className="flex items-center gap-1 drop-shadow-md"
     >
       <ChipFace amount={amount} size={small ? 22 : 28} />
-      <span className={`money font-bold text-ivory ${small ? 'text-[10px]' : 'text-xs'}`}>${amount}</span>
+      <span className={`money font-bold text-ivory ${small ? 'text-[10px]' : 'text-xs'}`}>${amount.toLocaleString('en-US')}</span>
     </motion.div>
   );
 }
