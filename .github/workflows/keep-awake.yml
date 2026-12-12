@@ -1,0 +1,31 @@
+# Blackjack Daily: keeps the free Supabase database from pausing.
+# Once a day it updates a single timestamp (see keep_awake() in
+# Blackjack-V2/supabase/migrations). If the database doesn't answer, the run
+# fails and GitHub emails the repo owner.
+#
+# GitHub turns off scheduled workflows after 60 days without a commit to the
+# repo. To turn it back on: Actions > Keep database awake > Enable workflow.
+name: Keep database awake
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database
+        env:
+          URL: https://cvriqaeqmzitoikvlrmv.supabase.co
+          # Public key, the same one every player's browser uses.
+          KEY: sb_publishable_kBL8q90ChGgIwludQSsoBg_2iZDsyZW
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 4 --retry-delay 20 --retry-all-errors --max-time 30 \
+            -X POST "$URL/rest/v1/rpc/keep_awake" \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}'
