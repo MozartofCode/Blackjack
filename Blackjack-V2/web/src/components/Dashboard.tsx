@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { type PublicTable, formatMoney, roundTile, shareGrid, shareText, signedMoney } from '@bj/engine';
-import { BOTS, type BotId } from '@bj/bots';
-import { Avatar } from './Avatar';
 import { Countdown } from './Countdown';
 import { Modal } from './Modal';
 import { Tiles } from './Tiles';
@@ -102,15 +100,20 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
   const fmt = board === 'today' ? formatMoney : signedMoney;
   const row = (r: BoardRow) => (
     <li
-      key={`${r.userId}-${r.rank}`}
-      className={`flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm ${r.userId === me ? 'bg-brass/20 ring-1 ring-brass/50' : ''}`}
+      key={`${r.userId || r.name}-${r.rank}`}
+      className={`flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm ${
+        r.userId && r.userId === me ? 'bg-brass/20 ring-1 ring-brass/50' : ''
+      }`}
     >
       <span className={`w-6 text-right font-bold ${r.rank <= 3 ? 'text-brass-light' : 'text-ivory/50'}`}>
         {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
       </span>
-      <span className="min-w-0 flex-1 truncate font-semibold">
-        {r.name}
-        {r.userId === me && <span className="ml-1 text-[10px] text-brass-light">YOU</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate font-semibold">
+        <span className={`truncate ${r.isBot ? 'text-ivory/75' : ''}`}>{r.name}</span>
+        {r.isBot && (
+          <span className="shrink-0 rounded bg-white/10 px-1 py-px text-[9px] font-bold tracking-wider text-ivory/60">AI</span>
+        )}
+        {r.userId && r.userId === me && <span className="shrink-0 text-[10px] text-brass-light">YOU</span>}
       </span>
       {board === 'today' && r.tiles && <span className="hidden text-[10px] tracking-tighter sm:inline">{r.tiles}</span>}
       <span className="money font-bold">{fmt(r.value)}</span>
@@ -121,7 +124,7 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
     <section className="mt-6">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">
-          Leaderboard{total > 0 && <span className="ml-1 normal-case tracking-normal text-ivory/40">· {total.toLocaleString()} players</span>}
+          Leaderboard
         </h3>
         <div className="flex rounded-full bg-black/30 p-0.5 text-xs ring-1 ring-white/10" role="tablist">
           {(
@@ -158,7 +161,7 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
         <>
           <ol className="flex flex-col gap-0.5">
             {rows.map(row)}
-            {mine && !rows.some((r) => r.userId === me) && (
+            {mine && !rows.some((r) => r.userId && r.userId === me) && (
               <>
                 <li className="text-center text-xs text-ivory/30">⋯</li>
                 {row(mine)}
@@ -176,7 +179,7 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
   );
 }
 
-/** Wordle's stats screen, plus today's result, your table and the leaderboard. */
+/** Wordle's stats screen, plus today's result and the leaderboard. */
 export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }: Props) {
   const stats = computeStats();
   const [toast, setToast] = useState<string | null>(null);
@@ -188,8 +191,6 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
   const mine = view ? view.history.filter((r) => r.seat === humanSeat) : [];
   const tiles = mine.map(roundTile);
   const won = mine.filter((r) => r.net > 0).length;
-  const standings = view ? view.seats.filter((s) => s.kind !== 'empty').sort((a, b) => b.bankroll - a.bankroll) : [];
-  const place = me ? standings.findIndex((s) => s.id === me.id) + 1 : 0;
   const link = `${location.origin}${location.pathname}`;
 
   const flash = (msg: string) => {
@@ -215,19 +216,10 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
         await navigator.share({ text });
       } else {
         await navigator.clipboard.writeText(text);
-        flash('Result copied! Paste it in any chat.');
+        flash('Copied! Paste it anywhere to share.');
       }
     } catch {
       /* cancelled */
-    }
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link);
-      flash('Link copied!');
-    } catch {
-      /* blocked */
     }
   }
 
@@ -258,36 +250,14 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
             </div>
           </section>
 
-          <section className="mt-4">
-            <h3 className="mb-2 text-xs font-bold tracking-widest text-ivory/60 uppercase">
-              Your table · you finished {['1st', '2nd', '3rd', '4th', '5th'][place - 1] ?? `#${place}`}
-            </h3>
-            <ol className="flex flex-col gap-0.5">
-              {standings.map((s, i) => {
-                const you = s.id === humanSeat;
-                return (
-                  <li
-                    key={s.id}
-                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm ${you ? 'bg-brass/20 ring-1 ring-brass/50' : ''}`}
-                  >
-                    <span className="w-4 text-right font-bold text-ivory/50">{i + 1}</span>
-                    <Avatar botId={s.botId} you={you} size={22} />
-                    <span className="flex-1 font-semibold">{you ? 'You' : BOTS[s.botId as BotId].handle}</span>
-                    <span className={`money font-bold ${s.bankroll >= start ? 'text-win' : 'text-lose'}`}>{formatMoney(s.bankroll)}</span>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-
-          <div className="mt-4 flex gap-2">
-            <button className="btn h-12 flex-1 rounded-xl bg-win text-base text-ink" onClick={share}>
-              Share result
-            </button>
-            <button className="btn-ghost h-12 rounded-xl px-4 text-sm" onClick={copyLink}>
-              Copy link
-            </button>
-          </div>
+          <button className="btn mt-4 h-14 w-full rounded-2xl bg-win text-lg text-ink" onClick={share}>
+            Share result
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+              <path d="M16 6l-4-4-4 4" />
+              <path d="M12 2v13" />
+            </svg>
+          </button>
           <p className="mt-2 h-4 text-center text-xs text-win" role="status">
             {toast ?? ''}
           </p>

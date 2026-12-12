@@ -6,7 +6,9 @@ export type Board = 'today' | 'month' | 'all';
 export interface BoardRow {
   rank: number;
   name: string;
+  /** Empty for AI players. */
   userId: string;
+  isBot: boolean;
   /** Today: final bankroll. Month / all-time: total profit. */
   value: number;
   tiles?: string;
@@ -18,7 +20,7 @@ const VIEW: Record<Board, string> = {
   all: 'leaderboard_alltime',
 };
 
-/** Top players plus your own row (players only; bots compete at your table). */
+/** Top of the board (people and AI players) plus your own row. */
 export async function fetchBoard(board: Board, me: string, limit = 10): Promise<{ rows: BoardRow[]; mine: BoardRow | null; total: number }> {
   const today = dayKey();
   const scoped = () => {
@@ -30,7 +32,8 @@ export async function fetchBoard(board: Board, me: string, limit = 10): Promise<
   const map = (r: Record<string, unknown>): BoardRow => ({
     rank: Number(r.rank),
     name: String(r.name),
-    userId: String(r.user_id),
+    userId: r.user_id ? String(r.user_id) : '',
+    isBot: Boolean(r.is_bot),
     value: Number(board === 'today' ? r.final_bankroll : r.total_profit),
     tiles: (r.hand_results as string | null) ?? undefined,
   });
