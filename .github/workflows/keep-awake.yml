@@ -4,7 +4,9 @@
 # fails and GitHub emails the repo owner.
 #
 # GitHub turns off scheduled workflows after 60 days without a commit to the
-# repo. To turn it back on: Actions > Keep database awake > Enable workflow.
+# repo. That's fine: Vercel runs the same ping every day and doesn't stop (see
+# Blackjack-V2/api/keep-awake.js). This one is a backup that also sends an
+# email on failure.
 name: Keep database awake
 
 on:

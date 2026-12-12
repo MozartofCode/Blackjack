@@ -81,6 +81,7 @@ Without a `web/.env` file the game runs fully offline, with no leaderboard. To g
 packages/engine   game rules, no dependencies
 packages/bots     AI players and their models
 web/              the app (React, Vite, Tailwind)
+api/              a daily ping (Vercel cron) that keeps the free database awake
 supabase/         database migrations and the `daily` server function
 tools/, scripts/  model export, preview image, simulations
 ```

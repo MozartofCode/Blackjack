@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "web/dist",
+  "crons": [{ "path": "/api/keep-awake", "schedule": "23 21 * * *" }],
   "headers": [
     {
       "source": "/(.*)",
