@@ -17,9 +17,14 @@ const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? '*').split(',').map((s) => s
 // Exported models (tools/export_models.py), pinned to the commit they were
 // published in. Override with MODELS_BASE_URL to host them elsewhere.
 const MODELS_COMMIT = '55ec1d936253913635bbc02cbd0b5d3e452db62b';
-const MODELS_BASE_URL =
-  Deno.env.get('MODELS_BASE_URL') ??
-  `https://raw.githubusercontent.com/MozartofCode/Blackjack/${MODELS_COMMIT}/Blackjack-V2/packages/bots/models`;
+const MODELS_PATH = 'Blackjack-V2/packages/bots/models';
+// Tried in order: a CDN first, then GitHub itself.
+const MODELS_BASE_URLS = Deno.env.get('MODELS_BASE_URL')
+  ? [Deno.env.get('MODELS_BASE_URL')!]
+  : [
+      `https://cdn.jsdelivr.net/gh/MozartofCode/Blackjack@${MODELS_COMMIT}/${MODELS_PATH}`,
+      `https://raw.githubusercontent.com/MozartofCode/Blackjack/${MODELS_COMMIT}/${MODELS_PATH}`,
+    ];
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
@@ -27,9 +32,17 @@ let modelsPromise: Promise<ModelBundle> | null = null;
 function loadModels(): Promise<ModelBundle> {
   modelsPromise ??= (async () => {
     const get = async (name: string) => {
-      const res = await fetch(`${MODELS_BASE_URL}/${name}.json`);
-      if (!res.ok) throw new Error(`model ${name}: HTTP ${res.status}`);
-      return res.json();
+      let last: unknown;
+      for (const base of MODELS_BASE_URLS) {
+        try {
+          const res = await fetch(`${base}/${name}.json`, { signal: AbortSignal.timeout(8000) });
+          if (!res.ok) throw new Error(`model ${name}: HTTP ${res.status} from ${base}`);
+          return await res.json();
+        } catch (err) {
+          last = err;
+        }
+      }
+      throw last;
     };
     const [forest, tree, nnBot2, nnPlayer, q] = await Promise.all(
       ['random_forest', 'decision_tree', 'nn_bot2', 'nn_player', 'q_table'].map(get),
@@ -48,6 +61,8 @@ function cors(origin: string | null) {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    // Let browsers remember the permission check instead of repeating it on every move.
+    'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
 }
@@ -98,9 +113,14 @@ const store: Store = {
       .select('id', { count: 'exact', head: true })
       .eq('day', day)
       .eq('status', 'finished');
-    if (better.error) throw better.error;
-    if (total.error) throw total.error;
-    return { rank: (better.count ?? 0) + 1, players: total.count ?? 0 };
+    // AI players are ranked with everyone else, same as on the leaderboard.
+    const bots = await admin.from('bot_daily_results').select('final_bankroll').eq('day', day);
+    for (const r of [better, total, bots]) if (r.error) throw r.error;
+    const botScores = (bots.data ?? []).map((b) => Number(b.final_bankroll));
+    return {
+      rank: 1 + (better.count ?? 0) + botScores.filter((s) => s > bankroll).length,
+      players: (total.count ?? 0) + botScores.length,
+    };
   },
   async deletePlayer(userId) {
     // Runs first: a game in progress can't then finish and write a new score.

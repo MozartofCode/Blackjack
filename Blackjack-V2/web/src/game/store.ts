@@ -24,6 +24,8 @@ interface GameStore {
   error: string | null;
   begin: (driver: TableDriver) => Promise<void>;
   act: (action: HumanAction) => Promise<void>;
+  /** After a connection problem: pick the game up where the server has it. */
+  retry: () => Promise<void>;
   setSpeed: (s: Speed) => void;
   leave: () => void;
 }
@@ -86,6 +88,30 @@ export const useGame = create<GameStore>((set, get) => {
     if (my === session) set({ display: final });
   }
 
+  /**
+   * A request failed, so we can't know whether the server saw it. Ask for the
+   * current game instead of guessing: nothing is lost and nothing happens twice.
+   */
+  async function resync(my: number) {
+    const { driver } = get();
+    if (!driver) return;
+    set({ busy: true, waiting: null, error: null, banner: 'Reconnecting…' });
+    let message = '';
+    for (const wait of [0, 1000, 2500, 5000]) {
+      await sleep(wait);
+      if (my !== session) return;
+      try {
+        const res = await driver.start();
+        if (my !== session) return;
+        set({ display: res.view, waiting: res.waiting, notes: {}, banner: null, busy: false });
+        return;
+      } catch (err) {
+        message = (err as Error).message;
+      }
+    }
+    if (my === session) set({ error: message, banner: null, busy: false });
+  }
+
   return {
     driver: null,
     display: null,
@@ -131,15 +157,24 @@ export const useGame = create<GameStore>((set, get) => {
         set({ lastBet: action.amount });
         save('lastBet', action.amount);
       }
-      if (action.type === 'nextRound') set({ display: clearForNextRound(display), notes: {} });
+      if (action.type === 'nextRound' || (action.type === 'bet' && display.phase === 'settled')) {
+        set({ display: { ...clearForNextRound(display), round: display.round + 1 }, notes: {} });
+      }
       try {
         const res = await driver.act(action);
         if (my !== session) return;
         await playback(res.events, res.view, my);
         if (my === session) set({ waiting: res.waiting, busy: false });
-      } catch (err) {
-        if (my === session) set({ error: (err as Error).message, busy: false, display });
+      } catch {
+        await resync(my);
       }
+    },
+
+    async retry() {
+      const { driver, busy, display, begin } = get();
+      if (!driver || busy) return;
+      if (display) await resync(session);
+      else await begin(driver);
     },
 
     setSpeed(speed) {

@@ -74,12 +74,21 @@ export function runBots(state: TableState, models: ModelBundle, autoNextRound = 
   return { state: s, events };
 }
 
-/** Apply a human action, then let the bots catch up to the next human decision. */
+/**
+ * Apply a human action, then let the bots catch up to the next human decision.
+ * A bet placed between hands also starts the next one, so a new hand takes
+ * one step (and one request) instead of two.
+ */
 export function humanAct(
   state: TableState,
   action: Parameters<typeof apply>[1],
   models: ModelBundle,
 ): ApplyResult {
+  if (action.type === 'bet' && state.phase === 'settled') {
+    const next = humanAct(state, { type: 'nextRound' }, models);
+    const dealt = humanAct(next.state, action, models);
+    return { state: dealt.state, events: [...next.events, ...dealt.events] };
+  }
   const first = apply(state, action);
   const rest = runBots(first.state, models);
   return { state: rest.state, events: [...first.events, ...rest.events] };

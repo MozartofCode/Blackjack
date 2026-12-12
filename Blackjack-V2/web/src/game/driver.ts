@@ -31,6 +31,8 @@ export interface TableDriver {
   mode: Mode;
   ranked: boolean;
   humanSeat: number | null;
+  /** The table's day according to the server (ranked games). */
+  day?: string;
   start(): Promise<StepResult>;
   act(action: HumanAction): Promise<StepResult>;
 }
@@ -86,6 +88,7 @@ export class LocalDriver implements TableDriver {
 
   async start(): Promise<StepResult> {
     this.models = await loadModels();
+    this.log = [];
     this.state = createTable(this.opts.seed, this.opts.seats, this.opts.config);
     let r = runBots(this.state, this.models);
     this.state = r.state;

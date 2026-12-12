@@ -41,9 +41,12 @@ export function ensureUser(): Promise<string> {
 
 /** Call the `daily` Edge Function, surfacing its own error message. */
 export async function callDaily<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase().functions.invoke<T>('daily', { body: { ...body, playerKey: playerKey() } });
+  const { data, error } = await supabase().functions.invoke<T>('daily', {
+    body: { ...body, playerKey: playerKey() },
+    timeout: 15_000,
+  });
   if (error) {
-    let message = error.message;
+    let message = "Can't reach the table. Check your connection.";
     try {
       const ctx = (error as { context?: Response }).context;
       if (ctx) message = (await ctx.json()).error ?? message;

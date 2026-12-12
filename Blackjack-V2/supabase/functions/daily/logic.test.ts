@@ -128,6 +128,23 @@ describe('daily edge function logic', () => {
     expect(resumed.rank).toBeDefined();
   });
 
+  it('a bet between hands starts the next hand in one call', async () => {
+    const { store } = memoryStore();
+    let d = await startRun(store, 'alice', NOW, models, secret);
+    const act = (action: ClientAction) => actRun(store, 'alice', d.day, action, NOW, models);
+    d = await act({ type: 'bet', amount: 10 });
+    while (d.waiting.for === 'play') d = await act({ type: 'stand' });
+    expect(d.waiting.for).toBe('nextRound');
+    const before = JSON.stringify((await store.getRun('alice', d.day))!.state);
+    // A bad bet changes nothing: we must not end up halfway into the next hand.
+    await expect(act({ type: 'bet', amount: 999_999 })).rejects.toMatchObject({ status: 400 });
+    expect(JSON.stringify((await store.getRun('alice', d.day))!.state)).toBe(before);
+    d = await act({ type: 'bet', amount: 20 });
+    expect(d.view.round).toBe(2);
+    expect(d.view.seats[HUMAN_SEAT].bet).toBe(20);
+    expect(d.view.seats[HUMAN_SEAT].hands).toHaveLength(1);
+  });
+
   it('deals every player their own cards', async () => {
     const { store } = memoryStore();
     const firstCards = async (user: string) => {

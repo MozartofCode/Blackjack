@@ -25,8 +25,16 @@ export class RemoteDailyDriver implements TableDriver {
     return data;
   }
 
-  start() {
-    return this.call({ op: 'start' });
+  private started = false;
+
+  /** Also used to recover after a lost connection: returns the game as the server has it. */
+  async start() {
+    const before = this.day;
+    const data = await this.call({ op: 'start' });
+    // Reconnected after that table closed: load the new day from scratch.
+    if (this.started && data.day !== before) location.reload();
+    this.started = true;
+    return data;
   }
 
   act(action: HumanAction) {

@@ -50,13 +50,12 @@ interface Props {
 
 /** The one screen: header, the Wordle row, the table, the action bar. */
 export function Game({ day, onHelp, onDashboard }: Props) {
-  const { display: view, waiting, busy, notes, banner, act, driver, error } = useGame();
+  const { display: view, waiting, busy, notes, banner, act, retry, driver, error } = useGame();
   const [info, setInfo] = useState<BotId | null>(null);
   const outcome = useOutcome(view, driver?.humanSeat ?? null);
 
   const onBet = useCallback(
     async (amount: number) => {
-      if (useGame.getState().waiting?.for === 'nextRound') await act({ type: 'nextRound' });
       await act({ type: 'bet', amount });
     },
     [act],
@@ -146,21 +145,24 @@ export function Game({ day, onHelp, onDashboard }: Props) {
         }
       />
 
-      {error && (
-        <div className="fixed inset-x-3 top-28 z-50 rounded-xl bg-lose/90 px-4 py-2 text-sm font-semibold text-white shadow-xl" role="alert">
-          {error}
+      {error ? (
+        <div className="safe-bottom border-t border-white/10 bg-ink/90 px-3 pt-3" role="alert">
+          <p className="mb-2 text-center text-sm">{error} Your game is saved.</p>
+          <button className="btn-brass mx-auto flex h-14 w-full max-w-md text-lg" onClick={retry}>
+            Try again
+          </button>
         </div>
+      ) : (
+        <ActionBar
+          view={view}
+          waiting={waiting}
+          humanSeat={human}
+          busy={busy}
+          onBet={onBet}
+          onPlay={onPlay}
+          onResults={onDashboard}
+        />
       )}
-
-      <ActionBar
-        view={view}
-        waiting={waiting}
-        humanSeat={human}
-        busy={busy}
-        onBet={onBet}
-        onPlay={onPlay}
-        onResults={onDashboard}
-      />
 
       <BotSheet botId={info} onClose={() => setInfo(null)} bankroll={info ? view.seats.find((s) => s.botId === info)?.bankroll : undefined} />
     </div>

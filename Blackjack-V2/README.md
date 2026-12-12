@@ -86,8 +86,9 @@ tools/, scripts/  model export, preview image, simulations
 1. Create a Supabase project and apply everything in `supabase/migrations`.
 2. Run `npm run sync:shared`, then `npx supabase functions deploy daily --project-ref <your-ref>`.
    The function checks the player key itself, so it runs with `verify_jwt = false`.
-3. Build with `npm run build` and host `web/dist` anywhere static. Set `VITE_SUPABASE_URL`,
-   `VITE_SUPABASE_ANON_KEY` and `VITE_SITE_URL` (your public address, used for link previews).
+3. On Vercel, import the repo, set the root directory to `Blackjack-V2`, and add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY`. `vercel.json` covers the rest. On any other static host, also set
+   `VITE_SITE_URL` (your public address, used for link previews), run `npm run build` and serve `web/dist`.
 
 The cards are dealt on the server, so the browser never sees the shoe or the dealer's hidden card.
 The function loads the AI models from this repo on GitHub, pinned to one commit. Set

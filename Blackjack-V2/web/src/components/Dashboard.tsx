@@ -6,7 +6,7 @@ import { FinePrint } from './FinePrint';
 import { Modal } from './Modal';
 import { Tiles } from './Tiles';
 import { computeStats } from '../lib/stats';
-import { type BoardRow, fetchToday } from '../lib/leaderboard';
+import { type BoardRow, fetchBoard } from '../lib/leaderboard';
 import { ensureUser } from '../lib/supabase';
 
 export interface RankInfo {
@@ -22,6 +22,8 @@ interface Props {
   day: string;
   online: boolean;
   rank: RankInfo | null;
+  /** A newer table opened while this one was on screen. */
+  newTable: boolean;
   onAbout: () => void;
 }
 
@@ -44,9 +46,10 @@ function Initial({ name }: { name: string }) {
 }
 
 /** Today's leaderboard: people and AI players, in one scrollable list. */
-function Leaderboard({ refreshKey, start }: { refreshKey: number; start: number }) {
+function Leaderboard({ day, refreshKey, start }: { day: string; refreshKey: number; start: number }) {
   const [me, setMe] = useState<string | null>(null);
   const [rows, setRows] = useState<BoardRow[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState(false);
   const myRow = useRef<HTMLLIElement>(null);
 
@@ -55,31 +58,32 @@ function Leaderboard({ refreshKey, start }: { refreshKey: number; start: number 
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     setRows(null);
-    fetchToday()
+    ensureUser()
+      .then((id) => fetchBoard(day, id))
       .then((r) => {
-        setRows(r);
+        if (cancelled) return;
+        setRows(r.rows);
+        setTotal(r.total);
         setError(false);
       })
-      .catch(() => setError(true));
-  }, [refreshKey]);
+      .catch(() => !cancelled && setError(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [day, refreshKey]);
 
   // Bring your own row into view inside the list.
   useEffect(() => {
     myRow.current?.scrollIntoView({ block: 'nearest' });
   }, [rows, me]);
 
-  const people = rows?.filter((r) => !r.isBot).length ?? 0;
-
   return (
     <section className="mt-5">
       <div className="mb-2 flex items-baseline justify-between">
         <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">Today's leaderboard</h3>
-        {people > 0 && (
-          <span className="text-[11px] text-ivory/40">
-            {people} {people === 1 ? 'player' : 'players'}
-          </span>
-        )}
+        {total > 0 && <span className="text-[11px] text-ivory/55">{total.toLocaleString()} players</span>}
       </div>
       {error ? (
         <p className="py-4 text-center text-sm text-ivory/50">Couldn't load the leaderboard.</p>
@@ -118,7 +122,7 @@ function Leaderboard({ refreshKey, start }: { refreshKey: number; start: number 
 }
 
 /** Wordle's stats screen: your numbers, today's result, the leaderboard, share. */
-export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, onAbout }: Props) {
+export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, newTable, onAbout }: Props) {
   const stats = computeStats();
   const [toast, setToast] = useState<string | null>(null);
   const finished = view?.phase === 'finished';
@@ -185,7 +189,7 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, o
         </section>
       ) : null}
 
-      {online && <Leaderboard refreshKey={finished ? 1 : 0} start={start} />}
+      {online && <Leaderboard day={day} refreshKey={finished ? 1 : 0} start={start} />}
 
       {finished && me ? (
         <div className="sticky -bottom-5 -mx-5 mt-4 -mb-5 border-t border-white/10 bg-[#0d1f18] px-5 pt-3 pb-5">
@@ -200,6 +204,10 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, o
           <p className="mt-2 text-center text-xs" role="status">
             {toast ? (
               <span className="text-win">{toast}</span>
+            ) : newTable ? (
+              <button className="-my-1 py-1 text-sm font-semibold text-brass-light underline underline-offset-2" onClick={() => location.reload()}>
+                A new table is open. Play now
+              </button>
             ) : (
               <span className="text-ivory/55">
                 Come back tomorrow 👋 · new table in <Countdown className="font-semibold text-ivory/80" />
