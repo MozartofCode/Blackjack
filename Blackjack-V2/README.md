@@ -1,5 +1,9 @@
 # ♠ Blackjack Daily
 
+**[▶ Play now: blackjack-daily.vercel.app](https://blackjack-daily.vercel.app/)**
+
+[![Play Blackjack Daily: 10 hands, $1,000 in play money, beat the AI](web/public/og.png)](https://blackjack-daily.vercel.app/)
+
 A quick blackjack game you play once a day. You get **10 hands and $1,000 in pretend chips** at a
 table with four AI players. Finish with as much as you can, see where you land on today's
 leaderboard, and share your tiles.
@@ -23,6 +27,8 @@ Blackjack Daily #1  +$225
 
 🟩🟩⬛🟩🟨
 🟩⬛🟩🟩⬛
+
+https://blackjack-daily.vercel.app/
 ```
 
 **House rules:** 6 decks · dealer stands on 17 · blackjack pays 3 to 2 · double on any two cards,

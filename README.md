@@ -1,8 +1,15 @@
 # Casino Royale – A Decentralized AI-Powered Blackjack Experience
 
-> ### ♠ New: [Blackjack Daily](Blackjack-V2)
-> A quick once-a-day game built on this project's AI bots: 10 hands, $1,000 in pretend chips, and a
-> daily leaderboard. Pretend money only, no blockchain. **[See the game and its code →](Blackjack-V2)**
+## ♠ Play Blackjack Daily: [blackjack-daily.vercel.app](https://blackjack-daily.vercel.app/)
+
+[![Play Blackjack Daily: 10 hands, $1,000 in play money, beat the AI](Blackjack-V2/web/public/og.png)](https://blackjack-daily.vercel.app/)
+
+A quick once-a-day game built on this project's AI bots: 10 hands, $1,000 in pretend chips, and a
+daily leaderboard. Free, no sign-up, works on your phone. Pretend money only, no blockchain.
+
+**[▶ Play now](https://blackjack-daily.vercel.app/)** · [See how it works and its code](Blackjack-V2)
+
+---
 
 The rest of this page covers the original project, a blockchain casino simulation.
 
