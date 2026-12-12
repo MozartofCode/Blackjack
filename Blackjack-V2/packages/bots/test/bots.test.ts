@@ -104,6 +104,7 @@ describe('daily table', () => {
       expect(lineup).toContain('bot1');
       expect(lineup).toContain('bot4');
       expect(new Set(lineup).size).toBe(4);
+      expect(lineup.filter((id) => BOTS[id].gender === 'woman')).toHaveLength(2);
     }
     expect(dailySeats('d', 'Me')[HUMAN_SEAT].kind).toBe('human');
   });

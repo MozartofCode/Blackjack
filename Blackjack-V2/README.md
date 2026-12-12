@@ -35,15 +35,15 @@ insurance, surrender and $500 bets back on.)
 
 | Bot | Model | First move | Later moves | Bets |
 |---|---|---|---|---|
-| Bot 1 · Counter | Bertan's basic strategy table (exported verbatim) | strategy | strategy | Hi-Lo |
-| Bot 2 · Echo | NN trained on Bot 1 | NN | hit < 17 | Hi-Lo |
-| Bot 3 · Mirror | NN trained on Bertan | NN | hit < 17 | Hi-Lo |
-| Bot 4 · Forest | Random forest (retrained compact, 40 trees) | forest | hit < 17 | Hi-Lo |
-| Bot 5 · Sapling | Decision tree (original, exact) | tree | hit < 17 | Hi-Lo |
-| Bot 6 · Q | Q-learning table | Q-table | Q-table | Hi-Lo |
+| Mike (Bot 1) | Bertan's basic strategy table (exported verbatim) | strategy | strategy | Hi-Lo |
+| Leo (Bot 2) | NN trained on Bot 1 | NN | hit < 17 | Hi-Lo |
+| Mia (Bot 3) | NN trained on Bertan | NN | hit < 17 | Hi-Lo |
+| Emma (Bot 4) | Random forest (retrained compact, 40 trees) | forest | hit < 17 | Hi-Lo |
+| Sofia (Bot 5) | Decision tree (original, exact) | tree | hit < 17 | Hi-Lo |
+| Jack (Bot 6) | Q-learning table | Q-table | Q-table | Hi-Lo |
 
-Each day seats Forest and Counter plus two rotating bots. A model move that isn't legal
-(e.g. split on a non-pair) falls back to basic strategy, and the bot's speech bubble says so.
+Every table seats Emma and Mike, plus one rotating woman (Sofia or Mia) and one rotating man
+(Jack or Leo). A model move that isn't legal (e.g. split on a non-pair) falls back to basic strategy.
 
 ## Layout
 

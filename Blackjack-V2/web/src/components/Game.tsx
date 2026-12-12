@@ -98,7 +98,19 @@ export function Game({ day, onHelp, onDashboard }: Props) {
 
   // Semicircle: seats lift and tilt by their place on a circle.
   const bots = view.seats.filter((s) => s.id !== human);
-  const mobileAreas = `'${bots.map((s) => AREAS[s.id]).join(' ')}' '${Array(bots.length).fill(AREAS[human]).join(' ')}'`;
+  const order = view.seats.map((s) => AREAS[s.id]);
+  // 5 seats: outer pair up top at the sides, inner pair beside you, you in front.
+  const mobileAreas =
+    order.length === 5 && human === 2
+      ? `'${order[0]} . ${order[4]}' '${order[1]} ${order[2]} ${order[3]}'`
+      : `'${bots.map((s) => AREAS[s.id]).join(' ')}' '${Array(bots.length).fill(AREAS[human]).join(' ')}'`;
+  const MOBILE_ARC = [
+    { y: '0px', r: '13deg' },
+    { y: '-22px', r: '6deg' },
+    { y: '0px', r: '0deg' },
+    { y: '-22px', r: '-6deg' },
+    { y: '0px', r: '-13deg' },
+  ];
   const desktopAreas = `'${view.seats.map((s) => AREAS[s.id]).join(' ')}'`;
   const arc = (index: number, count: number, depth: number, tilt: number) => {
     const x = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
@@ -106,8 +118,14 @@ export function Game({ day, onHelp, onDashboard }: Props) {
   };
   const seatStyle = (id: number) => {
     const d = arc(view.seats.findIndex((s) => s.id === id), view.seats.length, 120, 14);
+    const pos = view.seats.findIndex((s) => s.id === id);
     const mi = bots.findIndex((s) => s.id === id);
-    const m = mi >= 0 ? arc(mi, bots.length, 34, 9) : { y: '0px', r: '0deg' };
+    const m =
+      view.seats.length === 5 && human === 2
+        ? MOBILE_ARC[pos]
+        : mi >= 0
+          ? arc(mi, bots.length, 34, 9)
+          : { y: '0px', r: '0deg' };
     return { ['--my' as string]: m.y, ['--mr' as string]: m.r, ['--dy' as string]: d.y, ['--dr' as string]: d.r };
   };
 
@@ -155,7 +173,7 @@ export function Game({ day, onHelp, onDashboard }: Props) {
               <path d="M1,1 A49,48 0 0 0 99,1" fill="none" stroke="rgba(212,162,76,.22)" strokeWidth="0.35" vectorEffect="non-scaling-stroke" />
             </svg>
             <div
-              className="relative grid w-full items-end gap-x-1 gap-y-3 pt-12 md:pt-32 [grid-template-areas:var(--m)] md:[grid-template-areas:var(--d)]"
+              className="relative grid w-full grid-cols-[1fr_1.25fr_1fr] items-end gap-x-1 gap-y-1 pt-6 md:grid-cols-none md:gap-y-3 md:pt-32 [grid-template-areas:var(--m)] md:[grid-template-areas:var(--d)]"
               style={{ ['--m' as string]: mobileAreas, ['--d' as string]: desktopAreas, gridAutoColumns: '1fr' }}
             >
               {view.seats.map((s) => (
