@@ -1,9 +1,13 @@
 {
   "name": "Blackjack Daily",
   "short_name": "Blackjack",
+  "description": "10 hands. $1,000. Beat the AI. A new table every day.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#07140f",
-  "theme_color": "#0a2a20",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "theme_color": "#07140f",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

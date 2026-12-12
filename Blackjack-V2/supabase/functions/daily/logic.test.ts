@@ -117,14 +117,26 @@ describe('daily edge function logic', () => {
     expect(alice.rank).toEqual({ rank: 1, players: 1 });
 
     const bob = await playOut(store, 'bob', await startRun(store, 'bob', NOW, models, secret));
-    // Same shoe + same actions → identical result.
-    expect(bob.view.seats[HUMAN_SEAT].bankroll).toBe(alice.view.seats[HUMAN_SEAT].bankroll);
     expect(bob.rank?.players).toBe(2);
 
     await expect(actRun(store, 'alice', alice.day, { type: 'nextRound' }, NOW, models)).rejects.toMatchObject({ status: 409 });
     const resumed = await startRun(store, 'alice', NOW, models, secret);
     expect(resumed.status).toBe('finished');
     expect(resumed.rank).toBeDefined();
+  });
+
+  it('deals every player their own cards', async () => {
+    const { store } = memoryStore();
+    const firstCards = async (user: string) => {
+      const s = await startRun(store, user, NOW, models, secret);
+      const dealt = await actRun(store, user, s.day, { type: 'bet', amount: 10 }, NOW, models);
+      return JSON.stringify(dealt.view.seats.map((x) => x.hands.map((h) => h.cards)));
+    };
+    const hands = await Promise.all(['p1', 'p2', 'p3', 'p4'].map(firstCards));
+    expect(new Set(hands).size).toBe(4);
+    // ...but a refresh resumes the same game, it doesn't reshuffle.
+    const again = await startRun(store, 'p1', NOW, models, secret);
+    expect(JSON.stringify(again.view.seats.map((x) => x.hands.map((h) => h.cards)))).toBe(hands[0]);
   });
 
   it('detects a concurrent move from another device', async () => {

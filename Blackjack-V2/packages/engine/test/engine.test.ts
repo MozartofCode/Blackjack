@@ -274,7 +274,9 @@ describe('helpers', () => {
 
   it('shares Wordle-style rows of five', () => {
     const text = shareText({ day: '2026-11-17', bankroll: 1340, start: 1000, grid: '🟩⬛🟨⬜🟩🟩🟩⬛⬛🟩', botsBeaten: 3, botsTotal: 4, rank: 12, url: 'x' });
-    expect(text).toBe('Blackjack Daily #1  +$340\n🟩⬛🟨⬜🟩\n🟩🟩⬛⬛🟩\n🤖 3/4  🏆 #12\nx');
+    expect(text).toBe(
+      'Blackjack Daily #1 🃏\n💰 +$340 · 6/10 hands won\n🟩⬛🟨⬜🟩\n🟩🟩⬛⬛🟩\n🏆 #12 today · beat 3/4 AI\nx',
+    );
   });
 
   it('numbers days from launch', () => {

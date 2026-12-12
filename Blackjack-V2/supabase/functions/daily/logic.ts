@@ -130,7 +130,11 @@ export async function startRun(
   const table = await ensureTable(store, day, models, secret);
   let run = await store.getRun(userId, day);
   if (!run) {
-    const initial = runBots(createTable(shoeSeed(table), dailySeats(day, 'You'), DAILY_CONFIG), models);
+    // Every player gets their own secret shuffle, so nobody can learn the
+    // cards in one game and replay them in another. (The AI players' official
+    // score still uses the day's shared shoe.)
+    const ownShoe = `${shoeSeed(table)}:${secret()}`;
+    const initial = runBots(createTable(ownShoe, dailySeats(day, 'You'), DAILY_CONFIG), models);
     await store.insertRun({ user_id: userId, day, state: initial.state, version: 0, status: 'playing' });
     run = (await store.getRun(userId, day))!;
     const fresh = run.version === 0 && run.state.round === 1 && run.state.history.length === 0;

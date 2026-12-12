@@ -58,11 +58,23 @@ export interface ShareInput {
 
 export const signedMoney = (n: number) => `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}`;
 
-/** Wordle-style share: title line, tiles in rows of 5, one summary line, link. */
+/**
+ * Wordle-style share card:
+ *
+ *   Blackjack Daily #26 🃏
+ *   💰 +$225 · 7/10 hands won
+ *   🟩🟩⬛🟩🟨
+ *   🟩⬛🟩🟩⬛
+ *   🏆 #3 today · beat 3/4 AI
+ *   https://…
+ */
 export function shareText(i: ShareInput): string {
   const tiles = Array.from(i.grid);
   const rows: string[] = [];
   for (let k = 0; k < tiles.length; k += 5) rows.push(tiles.slice(k, k + 5).join(''));
-  const summary = [`🤖 ${i.botsBeaten}/${i.botsTotal}`, i.rank ? `🏆 #${i.rank}` : null].filter(Boolean).join('  ');
-  return [`Blackjack Daily #${dayNumber(i.day)}  ${signedMoney(i.bankroll - i.start)}`, ...rows, summary, i.url].join('\n');
+  const won = tiles.filter((t) => t === '🟩' || t === '🟨').length;
+  const profit = i.bankroll - i.start;
+  const money = `${profit >= 0 ? '💰' : '💸'} ${signedMoney(profit)} · ${won}/${tiles.length} hands won`;
+  const brag = [i.rank ? `🏆 #${i.rank} today` : null, `beat ${i.botsBeaten}/${i.botsTotal} AI`].filter(Boolean).join(' · ');
+  return [`Blackjack Daily #${dayNumber(i.day)} 🃏`, money, ...rows, brag, i.url].join('\n');
 }
