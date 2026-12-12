@@ -24,7 +24,12 @@ function useOutcome(view: PublicTable | null, human: number | null): Outcome | n
   const key = done && view ? `${view.round}` : '';
 
   useEffect(() => {
-    if (!key) return;
+    // A new hand started: clear the old result now. Betting quickly cancels the
+    // timer below, so without this the result would sit on top of the cards.
+    if (!key) {
+      setShown(null);
+      return;
+    }
     const label = hands.some((h) => h.result === 'blackjack')
       ? 'Blackjack!'
       : net > 0

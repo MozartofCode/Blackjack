@@ -128,8 +128,6 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, n
   const finished = view?.phase === 'finished';
   const me = view?.seats[humanSeat];
   const start = view?.config.startingBankroll ?? 1000;
-  const bots = view?.seats.filter((s) => s.kind === 'bot') ?? [];
-  const beaten = me ? bots.filter((b) => b.bankroll < me.bankroll).length : 0;
   const mine = view ? view.history.filter((r) => r.seat === humanSeat) : [];
   const tiles = mine.map(roundTile);
   const won = mine.filter((r) => r.net > 0).length;
@@ -141,10 +139,6 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, n
       bankroll: me.bankroll,
       start,
       grid: shareGrid(view.history, humanSeat),
-      rank: rank?.rank,
-      players: rank?.players,
-      botsBeaten: beaten,
-      botsTotal: bots.length,
       url: `${location.origin}${location.pathname}`,
     });
     try {

@@ -1,7 +1,7 @@
 import type { RoundSummary } from './types.ts';
 
 /** Day #1 of Blackjack Daily (UTC). */
-export const LAUNCH_DAY = '2026-11-17';
+export const LAUNCH_DAY = '2026-12-12';
 const DAY_MS = 86_400_000;
 
 /** UTC calendar day key, e.g. "2026-11-17". */
@@ -49,32 +49,24 @@ export interface ShareInput {
   bankroll: number;
   start: number;
   grid: string;
-  rank?: number;
-  players?: number;
-  botsBeaten: number;
-  botsTotal: number;
   url: string;
 }
 
 export const signedMoney = (n: number) => `${n >= 0 ? '+' : '−'}${formatMoney(Math.abs(n))}`;
 
 /**
- * Wordle-style share card:
+ * What people paste to friends: the score, the tiles, the link. Nothing else.
  *
- *   Blackjack Daily #26 🃏
- *   💰 +$225 · 7/10 hands won
+ *   Blackjack Daily #1  +$225
+ *
  *   🟩🟩⬛🟩🟨
  *   🟩⬛🟩🟩⬛
- *   🏆 #3 today · beat 3/4 AI
+ *
  *   https://…
  */
 export function shareText(i: ShareInput): string {
   const tiles = Array.from(i.grid);
   const rows: string[] = [];
   for (let k = 0; k < tiles.length; k += 5) rows.push(tiles.slice(k, k + 5).join(''));
-  const won = tiles.filter((t) => t === '🟩' || t === '🟨').length;
-  const profit = i.bankroll - i.start;
-  const money = `${profit >= 0 ? '💰' : '💸'} ${signedMoney(profit)} · ${won}/${tiles.length} hands won`;
-  const brag = [i.rank ? `🏆 #${i.rank} today` : null, `beat ${i.botsBeaten}/${i.botsTotal} AI`].filter(Boolean).join(' · ');
-  return [`Blackjack Daily #${dayNumber(i.day)} 🃏`, money, ...rows, brag, i.url].join('\n');
+  return [`Blackjack Daily #${dayNumber(i.day)}  ${signedMoney(i.bankroll - i.start)}`, '', ...rows, '', i.url].join('\n');
 }

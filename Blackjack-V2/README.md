@@ -19,11 +19,10 @@ Free, open source, no sign-up, no ads. The once-a-day format is inspired by dail
 - A new table opens every day at midnight UTC.
 
 ```
-Blackjack Daily #26 🃏
-💰 +$225 · 7/10 hands won
+Blackjack Daily #1  +$225
+
 🟩🟩⬛🟩🟨
 🟩⬛🟩🟩⬛
-🏆 #3 today · beat 3/4 AI
 ```
 
 **House rules:** 6 decks · dealer stands on 17 · blackjack pays 3 to 2 · double on any two cards,
