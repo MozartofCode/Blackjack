@@ -176,7 +176,9 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
             <Tiles tiles={tiles} total={view.config.maxRounds} size="md" rows />
           </div>
           <div className="mt-3 text-sm font-semibold">
-            You won {won} of {mine.length} hands
+            {mine.length < view.config.maxRounds
+              ? `Out of chips after ${mine.length} ${mine.length === 1 ? 'hand' : 'hands'}`
+              : `You won ${won} of ${mine.length} hands`}
           </div>
         </section>
       ) : null}

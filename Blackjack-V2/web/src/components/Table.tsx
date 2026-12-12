@@ -172,6 +172,8 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
             const side = Math.abs(Math.cos(a));
             const reach = you ? (wide ? 112 : 92) : (wide ? 56 : 44) + side * (wide ? 20 : 20);
             const hx = px + (dx / len) * reach;
+            // Half the width of a two-card bot hand (card + one overlap step).
+            const half = wide ? 32 : 24;
             const hy = py + (dy / len) * reach;
             // Nameplate on the rail, kept on screen.
             const plateHalf = you ? 60 : wide ? 36 : 28;
@@ -181,7 +183,19 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
               <div key={s.id}>
                 <div
                   className="absolute"
-                  style={{ left: hx, top: hy, transform: 'translate(-50%, -50%)', zIndex: you ? 15 : 12 }}
+                  style={{
+                    left: hx,
+                    top: hy,
+                    // As bots take cards their hands grow into open felt: the
+                    // seats beside you grow outward (away from your cards), the
+                    // far side seats grow inward (away from their name tags).
+                    transform: you
+                      ? 'translate(-50%, -50%)'
+                      : (px < cx) === (side < 0.8)
+                        ? `translate(calc(-100% + ${half}px), -50%)`
+                        : `translate(-${half}px, -50%)`,
+                    zIndex: you ? 15 : 12,
+                  }}
                 >
                   <SeatHands
                     seat={s}
