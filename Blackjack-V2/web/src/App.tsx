@@ -54,8 +54,11 @@ export default function App() {
       const info = (await (driver as Finishable).finish?.()) ?? null;
       if (cancelled) return;
       setRank(info);
+      const mine = display.history.filter((r) => r.seat === seat);
       recordDaily({
         day,
+        handsPlayed: mine.length,
+        handsWon: mine.filter((r) => r.net > 0).length,
         bankroll: me.bankroll,
         profit: me.bankroll - display.config.startingBankroll,
         grid: shareGrid(display.history, seat),

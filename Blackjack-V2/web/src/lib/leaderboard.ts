@@ -18,8 +18,8 @@ const VIEW: Record<Board, string> = {
   all: 'leaderboard_alltime',
 };
 
-/** Top 10 players plus your own row (players only; bots compete at your table). */
-export async function fetchBoard(board: Board, me: string): Promise<{ rows: BoardRow[]; mine: BoardRow | null }> {
+/** Top players plus your own row (players only; bots compete at your table). */
+export async function fetchBoard(board: Board, me: string, limit = 10): Promise<{ rows: BoardRow[]; mine: BoardRow | null; total: number }> {
   const today = dayKey();
   const scoped = () => {
     let q = supabase().from(VIEW[board]).select('*');
@@ -35,7 +35,7 @@ export async function fetchBoard(board: Board, me: string): Promise<{ rows: Boar
     tiles: (r.hand_results as string | null) ?? undefined,
   });
 
-  const { data, error } = await scoped().order('rank').limit(10);
+  const { data, error } = await scoped().order('rank').limit(limit);
   if (error) throw new Error(error.message);
   const rows = (data ?? []).map(map);
   let mine = rows.find((r) => r.userId === me) ?? null;
@@ -43,5 +43,6 @@ export async function fetchBoard(board: Board, me: string): Promise<{ rows: Boar
     const { data: m } = await scoped().eq('user_id', me).maybeSingle();
     mine = m ? map(m) : null;
   }
-  return { rows, mine };
+  const { count } = await supabase().from(VIEW[board]).select('*', { count: 'exact', head: true }).match(board === 'today' ? { day: today } : board === 'month' ? { month: `${today.slice(0, 7)}-01` } : {});
+  return { rows, mine, total: count ?? rows.length };
 }

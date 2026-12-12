@@ -23,7 +23,8 @@ export const DAILY_CONFIG: TableConfig = {
   decks: 6,
   penetration: 0.75,
   minBet: 10,
-  maxBet: 250,
+  // No table limit: you can go all in.
+  maxBet: 1_000_000,
   betStep: 10,
   startingBankroll: 1000,
   maxRounds: 10,

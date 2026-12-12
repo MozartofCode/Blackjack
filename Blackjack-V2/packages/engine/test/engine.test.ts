@@ -269,7 +269,7 @@ describe('helpers', () => {
     s = apply(s, { type: 'bet', seat: 0, amount: 100 }).state;
     expect(s.phase).toBe('playing'); // Ace up, but no insurance step
     expect(legalActions(s)).not.toContain('surrender');
-    expect(() => apply(s, { type: 'bet', seat: 0, amount: 300 })).toThrow();
+    expect(() => apply(s, { type: 'bet', seat: 0, amount: 2000 })).toThrow(); // more than you have
   });
 
   it('shares Wordle-style rows of five', () => {

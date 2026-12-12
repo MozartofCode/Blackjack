@@ -10,6 +10,8 @@ export interface DailyRecord {
   botsTotal: number;
   rank?: number;
   players?: number;
+  handsWon?: number;
+  handsPlayed?: number;
 }
 
 export function dailyRecords(): Record<string, DailyRecord> {
@@ -27,6 +29,8 @@ const prevDay = (d: string) => dayKey(new Date(Date.parse(`${d}T00:00:00Z`) - 86
 export interface Stats {
   played: number;
   profitablePct: number;
+  /** Share of all hands played that won money. */
+  handsWonPct: number;
   currentStreak: number;
   maxStreak: number;
   best: DailyRecord | null;
@@ -64,9 +68,13 @@ export function computeStats(records = dailyRecords(), today = dayKey()): Stats 
     count: list.filter((r) => r.profit >= edges[i] && r.profit < edges[i + 1]).length,
   }));
 
+  const handsPlayed = list.reduce((a, r) => a + (r.handsPlayed ?? 0), 0);
+  const handsWon = list.reduce((a, r) => a + (r.handsWon ?? 0), 0);
+
   return {
     played,
     profitablePct: played ? Math.round((profitable / played) * 100) : 0,
+    handsWonPct: handsPlayed ? Math.round((handsWon / handsPlayed) * 100) : 0,
     currentStreak,
     maxStreak,
     best: list.reduce<DailyRecord | null>((b, r) => (!b || r.bankroll > b.bankroll ? r : b), null),

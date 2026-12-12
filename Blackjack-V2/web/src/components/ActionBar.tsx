@@ -42,11 +42,13 @@ export function ActionBar({ view, waiting, humanSeat, busy, onBet, onPlay, onRes
       } else if (canBet && ['1', '2', '3', '4'].includes(k)) {
         const amount = BETS[Number(k) - 1];
         if (amount <= cap) onBet(amount);
+      } else if (canBet && k === '5' && cap >= view.config.minBet) {
+        onBet(cap);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [myTurn, canBet, legal, cap, onBet, onPlay]);
+  }, [myTurn, canBet, legal, cap, onBet, onPlay, view.config.minBet]);
 
   const wrap = 'safe-bottom border-t border-white/10 bg-ink/90 px-3 pt-3 backdrop-blur-md';
 
@@ -63,7 +65,7 @@ export function ActionBar({ view, waiting, humanSeat, busy, onBet, onPlay, onRes
   if (canBet || (busy && waiting === null && view.phase !== 'playing')) {
     return (
       <div className={wrap}>
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-2">
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-1.5 sm:gap-2">
           {BETS.map((amount, i) => (
             <button
               key={amount}
@@ -75,13 +77,28 @@ export function ActionBar({ view, waiting, humanSeat, busy, onBet, onPlay, onRes
               className="btn h-16 flex-col gap-0.5 rounded-2xl bg-white/6 ring-1 ring-white/12 hover:bg-white/12"
               aria-label={`Bet $${amount}`}
             >
-              <ChipFace amount={amount} size={34} />
+              <ChipFace amount={amount} size={32} />
               <span className="money text-xs font-bold">
                 ${amount}
                 <span className="kbd">{i + 1}</span>
               </span>
             </button>
           ))}
+          <button
+            disabled={!canBet || cap < view.config.minBet}
+            onClick={() => {
+              sfx.chip();
+              onBet(cap);
+            }}
+            className="btn h-16 flex-col gap-0 rounded-2xl bg-gradient-to-b from-ruby to-[#8e1f26] text-white ring-1 ring-white/20 hover:brightness-110"
+            aria-label={`All in: bet $${cap}`}
+          >
+            <span className="text-sm leading-none font-black tracking-wide">ALL IN</span>
+            <span className="money mt-1 text-[11px] font-bold opacity-90">
+              ${cap.toLocaleString('en-US')}
+              <span className="kbd">5</span>
+            </span>
+          </button>
         </div>
         <p className="mt-1.5 h-4 text-center text-[11px] text-ivory/45">{canBet ? 'Pick your bet' : ''}</p>
       </div>

@@ -77,6 +77,8 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
   const [nick, setNick] = useState<string | null | undefined>(undefined);
   const [rows, setRows] = useState<BoardRow[] | null>(null);
   const [mine, setMine] = useState<BoardRow | null>(null);
+  const [total, setTotal] = useState(0);
+  const [all, setAll] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -87,14 +89,15 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
   useEffect(() => {
     if (!me) return;
     setRows(null);
-    fetchBoard(board, me)
+    fetchBoard(board, me, all ? 100 : 10)
       .then((r) => {
         setRows(r.rows);
         setMine(r.mine);
+        setTotal(r.total);
         setError(false);
       })
       .catch(() => setError(true));
-  }, [board, me, nick, refreshKey]);
+  }, [board, me, nick, refreshKey, all]);
 
   const fmt = board === 'today' ? formatMoney : signedMoney;
   const row = (r: BoardRow) => (
@@ -102,7 +105,9 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
       key={`${r.userId}-${r.rank}`}
       className={`flex items-center gap-3 rounded-lg px-2.5 py-1.5 text-sm ${r.userId === me ? 'bg-brass/20 ring-1 ring-brass/50' : ''}`}
     >
-      <span className="w-6 text-right font-bold text-ivory/50">{r.rank}</span>
+      <span className={`w-6 text-right font-bold ${r.rank <= 3 ? 'text-brass-light' : 'text-ivory/50'}`}>
+        {r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}
+      </span>
       <span className="min-w-0 flex-1 truncate font-semibold">
         {r.name}
         {r.userId === me && <span className="ml-1 text-[10px] text-brass-light">YOU</span>}
@@ -115,7 +120,9 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
   return (
     <section className="mt-6">
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">Leaderboard</h3>
+        <h3 className="text-xs font-bold tracking-widest text-ivory/60 uppercase">
+          Leaderboard{total > 0 && <span className="ml-1 normal-case tracking-normal text-ivory/40">· {total.toLocaleString()} players</span>}
+        </h3>
         <div className="flex rounded-full bg-black/30 p-0.5 text-xs ring-1 ring-white/10" role="tablist">
           {(
             [
@@ -148,30 +155,47 @@ function LeaderboardSection({ refreshKey }: { refreshKey: number }) {
       ) : rows.length === 0 ? (
         <p className="py-4 text-center text-sm text-ivory/50">No scores yet. Be the first!</p>
       ) : (
-        <ol className="flex flex-col gap-0.5">
-          {rows.map(row)}
-          {mine && !rows.some((r) => r.userId === me) && (
-            <>
-              <li className="text-center text-xs text-ivory/30">⋯</li>
-              {row(mine)}
-            </>
-          )}
-        </ol>
+        <>
+          <ol className="flex flex-col gap-0.5">
+            {rows.map(row)}
+            {mine && !rows.some((r) => r.userId === me) && (
+              <>
+                <li className="text-center text-xs text-ivory/30">⋯</li>
+                {row(mine)}
+              </>
+            )}
+          </ol>
+          {total > rows.length || all ? (
+            <button className="mt-2 w-full text-center text-xs font-semibold text-brass-light" onClick={() => setAll(!all)}>
+              {all ? 'Show top 10' : 'Show all'}
+            </button>
+          ) : null}
+        </>
       )}
     </section>
   );
 }
 
-/** Wordle's stats screen, plus today's table result and the leaderboard. */
+/** Wordle's stats screen, plus today's result, your table and the leaderboard. */
 export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }: Props) {
   const stats = computeStats();
-  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const finished = view?.phase === 'finished';
   const me = view?.seats[humanSeat];
   const start = view?.config.startingBankroll ?? 1000;
   const bots = view?.seats.filter((s) => s.kind === 'bot') ?? [];
   const beaten = me ? bots.filter((b) => b.bankroll < me.bankroll).length : 0;
-  const tiles = view ? view.history.filter((r) => r.seat === humanSeat).map(roundTile) : [];
+  const mine = view ? view.history.filter((r) => r.seat === humanSeat) : [];
+  const tiles = mine.map(roundTile);
+  const won = mine.filter((r) => r.net > 0).length;
+  const standings = view ? view.seats.filter((s) => s.kind !== 'empty').sort((a, b) => b.bankroll - a.bankroll) : [];
+  const place = me ? standings.findIndex((s) => s.id === me.id) + 1 : 0;
+  const link = `${location.origin}${location.pathname}`;
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
 
   async function share() {
     if (!view || !me) return;
@@ -184,17 +208,26 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
       players: rank?.players,
       botsBeaten: beaten,
       botsTotal: bots.length,
-      url: `${location.origin}${location.pathname}`,
+      url: link,
     });
     try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text });
-      else {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ text });
+      } else {
         await navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        flash('Result copied! Paste it in any chat.');
       }
     } catch {
       /* cancelled */
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      flash('Link copied!');
+    } catch {
+      /* blocked */
     }
   }
 
@@ -202,43 +235,70 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
     <Modal open={open} onClose={onClose} title="Statistics">
       <div className="grid grid-cols-4 gap-2">
         <Stat value={stats.played} label="Played" />
-        <Stat value={`${stats.profitablePct}`} label="Win %" />
+        <Stat value={`${stats.handsWonPct}%`} label="Hands won" />
         <Stat value={stats.currentStreak} label="Streak" />
-        <Stat value={stats.maxStreak} label="Max streak" />
+        <Stat value={stats.maxStreak} label="Best streak" />
       </div>
 
       {finished && me ? (
-        <section className="mt-6 rounded-2xl bg-white/5 p-4 text-center ring-1 ring-white/10">
-          <div className={`money font-display text-5xl font-black ${me.bankroll >= start ? 'brass-text' : 'text-ivory/80'}`}>
-            {signedMoney(me.bankroll - start)}
-          </div>
-          <div className="mt-1 text-sm text-ivory/60">
-            {formatMoney(me.bankroll)}
-            {rank ? ` · #${rank.rank} of ${rank.players.toLocaleString()} today` : ''}
-          </div>
-          <div className="mt-4 flex justify-center">
-            <Tiles tiles={tiles} total={view.config.maxRounds} size="md" rows />
-          </div>
-          <div className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
-            <span>Beat {beaten} of {bots.length} bots</span>
-            <span className="flex -space-x-1.5">
-              {bots.map((b) => (
-                <span key={b.id} className={b.bankroll < me.bankroll ? '' : 'opacity-30 grayscale'} title={BOTS[b.botId as BotId].handle}>
-                  <Avatar botId={b.botId} size={22} />
-                </span>
-              ))}
-            </span>
-          </div>
-          <div className="mt-4 flex items-center gap-3">
-            <div className="flex-1 text-left">
-              <div className="text-[10px] font-bold tracking-widest text-ivory/50 uppercase">Next table</div>
-              <Countdown className="font-display text-2xl font-bold" />
+        <>
+          <section className="mt-6 rounded-2xl bg-white/5 p-4 text-center ring-1 ring-white/10">
+            <div className={`money font-display text-5xl font-black ${me.bankroll >= start ? 'brass-text' : 'text-ivory/80'}`}>
+              {signedMoney(me.bankroll - start)}
             </div>
+            <div className="mt-1 text-sm text-ivory/60">
+              {formatMoney(me.bankroll)}
+              {rank ? ` · #${rank.rank} of ${rank.players.toLocaleString()} today` : ''}
+            </div>
+            <div className="mt-4 flex justify-center">
+              <Tiles tiles={tiles} total={view.config.maxRounds} size="md" rows />
+            </div>
+            <div className="mt-3 text-sm font-semibold">
+              You won {won} of {mine.length} hands
+            </div>
+          </section>
+
+          <section className="mt-4">
+            <h3 className="mb-2 text-xs font-bold tracking-widest text-ivory/60 uppercase">
+              Your table · you finished {['1st', '2nd', '3rd', '4th', '5th'][place - 1] ?? `#${place}`}
+            </h3>
+            <ol className="flex flex-col gap-0.5">
+              {standings.map((s, i) => {
+                const you = s.id === humanSeat;
+                return (
+                  <li
+                    key={s.id}
+                    className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1 text-sm ${you ? 'bg-brass/20 ring-1 ring-brass/50' : ''}`}
+                  >
+                    <span className="w-4 text-right font-bold text-ivory/50">{i + 1}</span>
+                    <Avatar botId={s.botId} you={you} size={22} />
+                    <span className="flex-1 font-semibold">{you ? 'You' : BOTS[s.botId as BotId].handle}</span>
+                    <span className={`money font-bold ${s.bankroll >= start ? 'text-win' : 'text-lose'}`}>{formatMoney(s.bankroll)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          <div className="mt-4 flex gap-2">
             <button className="btn h-12 flex-1 rounded-xl bg-win text-base text-ink" onClick={share}>
-              {copied ? 'Copied!' : 'Share ↗'}
+              Share result
+            </button>
+            <button className="btn-ghost h-12 rounded-xl px-4 text-sm" onClick={copyLink}>
+              Copy link
             </button>
           </div>
-        </section>
+          <p className="mt-2 h-4 text-center text-xs text-win" role="status">
+            {toast ?? ''}
+          </p>
+
+          <div className="mt-2 text-center">
+            <div className="font-display text-xl font-bold">Come back tomorrow 👋</div>
+            <div className="text-xs text-ivory/55">
+              New table in <Countdown className="font-semibold text-ivory/80" />
+            </div>
+          </div>
+        </>
       ) : (
         <p className="mt-6 text-center text-sm text-ivory/60">Finish today's hands to see your result.</p>
       )}

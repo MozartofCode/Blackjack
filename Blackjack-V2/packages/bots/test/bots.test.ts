@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Card, DAILY_CONFIG, createTable, legalActions } from '@bj/engine';
+import { type Card, DAILY_CONFIG, FULL_RULES, createTable, legalActions } from '@bj/engine';
 import fixtures from '../models/fixtures.json' with { type: 'json' };
 import { models } from '../src/bundle.ts';
 import {
@@ -84,7 +84,8 @@ describe('betting', () => {
     expect(originalBettingStrategy(150, 5)).toBe(150);
   });
   it('fits table limits', () => {
-    expect(hiLoBet(5000, 9, DAILY_CONFIG)).toBe(250);
+    expect(hiLoBet(5000, 9, DAILY_CONFIG)).toBe(1000);
+    expect(hiLoBet(5000, 9, FULL_RULES)).toBe(500);
     expect(hiLoBet(155, 5, DAILY_CONFIG)).toBe(150);
     expect(hiLoBet(1000, -3, DAILY_CONFIG)).toBe(10);
   });
