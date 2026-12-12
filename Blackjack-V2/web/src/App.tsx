@@ -130,6 +130,10 @@ export default function App() {
 
   return (
     <>
+      {/* Phones on their side are too short for the table. */}
+      <div className="fixed inset-0 z-[100] hidden place-items-center bg-ink text-center [@media(orientation:landscape)_and_(max-height:430px)_and_(pointer:coarse)]:grid">
+        <p className="text-lg font-semibold">Turn your phone upright to play</p>
+      </div>
       <Game day={day} onHelp={() => setHelp(true)} onDashboard={() => setDash(true)} />
       <Help
         open={help}

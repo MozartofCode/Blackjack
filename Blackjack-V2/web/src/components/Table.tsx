@@ -50,7 +50,7 @@ interface Props {
 
 export function Table({ view, human, notes, onInfo, overlay }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [{ w, h }, setBox] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState({ w: 0, h: 0 });
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -62,12 +62,17 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
     return () => ro.disconnect();
   }, []);
 
-  const wide = w >= 640;
+  const wide = box.w >= 640;
+  // On short screens (small phones, low laptop windows) lay the table out at a
+  // comfortable height and shrink the whole thing to fit, so nothing overlaps.
+  const k = Math.min(1, box.h / (wide ? 500 : 450)) || 1;
+  const w = box.w / k;
+  const h = box.h / k;
   const dealerZone = wide ? 178 : 146; // space for the dealer above the flat edge
   const plateRoom = wide ? 74 : 56; // nameplate hanging below the rail
-  const rx = Math.min(w * (wide ? 0.4 : 0.44), 430);
-  const ry = Math.max(140, Math.min(h - dealerZone - plateRoom - 8, rx * (wide ? 1.0 : 1.6)));
   const pad = wide ? 30 : 22; // rail sits this far outside the betting arc
+  const rx = Math.min(w * (wide ? 0.4 : 0.44), 430);
+  const ry = Math.max(140, Math.min(h - dealerZone - plateRoom - pad - 8, rx * (wide ? 1.0 : 1.6)));
   const top = Math.max(4, (h - (dealerZone + ry + pad + plateRoom)) / 2);
   const cx = w / 2;
   const cy = top + dealerZone;
@@ -86,7 +91,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
   return (
     <main ref={ref} className="relative flex-1 overflow-hidden bg-[#071510]">
       {w > 0 && (
-        <>
+        <div className="absolute top-0 left-0 origin-top-left" style={{ width: w, height: h, transform: k < 1 ? `scale(${k})` : undefined }}>
           {/* The table: flat dealer edge on top, half-moon below, padded rail. */}
           <svg className="pointer-events-none absolute inset-0" width={w} height={h} aria-hidden>
             <defs>
@@ -221,7 +226,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
           <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
             {overlay}
           </div>
-        </>
+        </div>
       )}
     </main>
   );
