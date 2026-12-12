@@ -6,6 +6,7 @@ import {
   type TableState,
   DAILY_CONFIG,
   RuleError,
+  addDays,
   createTable,
   dayKey,
   publicView,
@@ -160,7 +161,7 @@ export async function actRun(
   if (!action || !ACTIONS.has(action.type)) throw new HttpError(400, 'Unknown action');
   // Allow finishing yesterday's run shortly after midnight.
   const today = dayKey(now);
-  const yesterday = dayKey(new Date(now.getTime() - 86_400_000));
+  const yesterday = addDays(today, -1);
   if (day !== today && day !== yesterday) throw new HttpError(410, 'That table has closed');
 
   const run = await store.getRun(userId, day);

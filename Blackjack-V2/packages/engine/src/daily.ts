@@ -1,12 +1,26 @@
 import type { RoundSummary } from './types.ts';
 
-/** Day #1 of Blackjack Daily (UTC). */
+/** Day #1 of Blackjack Daily. */
 export const LAUNCH_DAY = '2026-12-12';
 const DAY_MS = 86_400_000;
 
-/** UTC calendar day key, e.g. "2026-11-17". */
+/** A new table opens at midnight here, for everyone, wherever they are. */
+const newYork = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The date in New York, e.g. "2026-11-17". */
 export function dayKey(date: Date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+  const part = Object.fromEntries(newYork.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${part.year}-${part.month}-${part.day}`;
+}
+
+/** Calendar arithmetic on a day key (no time zones involved). */
+export function addDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 }
 
 /** Wordle-style puzzle number: LAUNCH_DAY is #1. */
@@ -15,8 +29,11 @@ export function dayNumber(day: string = dayKey()): number {
 }
 
 export function msUntilNextDay(now: Date = new Date()): number {
-  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
-  return next - now.getTime();
+  const tomorrow = addDays(dayKey(now), 1);
+  // Midnight in New York is 04:00 UTC in summer and 05:00 UTC in winter.
+  const summer = Date.parse(`${tomorrow}T04:00:00Z`);
+  const midnight = dayKey(new Date(summer)) === tomorrow ? summer : summer + 3_600_000;
+  return midnight - now.getTime();
 }
 
 export type Tile = 'win' | 'blackjack' | 'push' | 'loss';

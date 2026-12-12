@@ -20,7 +20,7 @@ Free, open source, no sign-up, no ads. The once-a-day format is inspired by dail
 - After hand 10 (or when you run out of chips) you get your result, your stats, today's leaderboard
   and a Share button.
 - Every player gets their own random shuffle. Reloading resumes your game, it never re-deals.
-- A new table opens every day at midnight UTC.
+- A new table opens every day at midnight New York time.
 
 ```
 Blackjack Daily #1  +$225

@@ -10,7 +10,10 @@ import {
   seatWorth,
   shareGrid,
   trueCount,
+  addDays,
+  dayKey,
   dayNumber,
+  msUntilNextDay,
   DAILY_CONFIG,
   FULL_RULES,
   shareText,
@@ -280,5 +283,25 @@ describe('helpers', () => {
   it('numbers days from launch', () => {
     expect(dayNumber('2026-12-12')).toBe(1);
     expect(dayNumber('2026-12-31')).toBe(20);
+  });
+
+  it('starts a new day at midnight in New York, summer and winter', () => {
+    const at = (iso: string) => dayKey(new Date(iso));
+    expect(at('2026-12-13T04:59:59Z')).toBe('2026-12-12'); // 11:59:59pm EST
+    expect(at('2026-12-13T05:00:00Z')).toBe('2026-12-13');
+    expect(at('2027-07-04T03:59:59Z')).toBe('2027-07-03'); // 11:59:59pm EDT
+    expect(at('2027-07-04T04:00:00Z')).toBe('2027-07-04');
+    expect(at('2027-01-01T04:30:00Z')).toBe('2026-12-31');
+  });
+
+  it('counts down to exactly the next New York midnight, every hour of two years', () => {
+    for (let t = Date.parse('2026-12-12T00:30:00Z'); t < Date.parse('2028-12-12T00:00:00Z'); t += 3_600_000) {
+      const ms = msUntilNextDay(new Date(t));
+      const today = dayKey(new Date(t));
+      expect(ms).toBeGreaterThan(0);
+      expect(ms).toBeLessThanOrEqual(25 * 3_600_000); // clocks going back make one 25-hour day
+      expect(dayKey(new Date(t + ms - 1))).toBe(today);
+      expect(dayKey(new Date(t + ms))).toBe(addDays(today, 1));
+    }
   });
 });

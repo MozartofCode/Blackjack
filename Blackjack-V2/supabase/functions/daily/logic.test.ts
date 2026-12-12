@@ -159,6 +159,17 @@ describe('daily edge function logic', () => {
     expect(JSON.stringify(again.view.seats.map((x) => x.hands.map((h) => h.cards)))).toBe(hands[0]);
   });
 
+  it('lets you finish after midnight in New York, then opens the new table', async () => {
+    const { store } = memoryStore();
+    const late = new Date('2026-12-13T04:59:00Z'); // 11:59pm in New York on the 12th
+    const after = new Date('2026-12-13T05:01:00Z');
+    const a = await startRun(store, 'alice', late, models, secret);
+    expect(a.day).toBe('2026-12-12');
+    const b = await actRun(store, 'alice', a.day, { type: 'bet', amount: 10 }, after, models);
+    expect(b.day).toBe('2026-12-12');
+    expect((await startRun(store, 'alice', after, models, secret)).day).toBe('2026-12-13');
+  });
+
   it('deletes one player without touching anyone else', async () => {
     const { store, runs } = memoryStore();
     const alice = await startRun(store, 'alice', NOW, models, secret);

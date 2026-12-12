@@ -1,4 +1,4 @@
-import { dayKey } from '@bj/engine';
+import { addDays, dayKey } from '@bj/engine';
 import { load, save } from './storage';
 
 export interface DailyRecord {
@@ -24,7 +24,7 @@ export function recordDaily(r: DailyRecord) {
   save('daily', all);
 }
 
-const prevDay = (d: string) => dayKey(new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000));
+const prevDay = (d: string) => addDays(d, -1);
 
 export interface Stats {
   played: number;
