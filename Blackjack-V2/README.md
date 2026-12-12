@@ -1,97 +1,141 @@
 # ♠ Blackjack Daily
 
-Wordle, but blackjack. One table a day, the same cards for everyone: play **10 hands with $1,000**
-next to four of Bertan's AI bots, then share your tiles and see where you rank.
+A quick blackjack game you play once a day. You get **10 hands and $1,000 in pretend chips** at a
+table with four AI players. Finish with as much as you can, see where you land on today's
+leaderboard, and share your tiles.
 
-Play money only. No real-money gambling.
+Free, open source, no sign-up, no ads. The once-a-day format is inspired by daily puzzle games.
 
-This folder is a self-contained project inside the repo. It **reads** the original bots and
-models in `../Backend/Bots` (via `tools/export_models.py`) but never modifies anything outside
-`Blackjack-V2/`.
+> **This is a game, not gambling.** Chips are pretend: they can't be bought, sold, cashed out or
+> exchanged for anything, and there are no prizes. See the [disclaimer](#disclaimer).
 
 ## How it plays
 
-- One screen: header (help · title · stats), a row of 10 tiles that fill in as you play, the table, and the action bar.
-- Tap a chip ($10 / $50 / $100 / $250) to bet and deal; then Hit, Stand, Double or Split.
-- After hand 10 the stats panel opens: profit, a 2×5 tile grid, "beat N of 4 bots", a countdown, Share, and the
-  Today / Month / All-time leaderboard (people only; bots compete at your table).
-- Tiles: 🟩 win · 🟨 blackjack · ⬜ push · ⬛ loss. Share text:
+- Tap a chip ($10, $50, $100, $250 or **All in**) to bet and deal. Then Hit, Stand, Double or Split.
+- Ten tiles at the top fill in as you play: 🟩 win · 🟨 blackjack · ⬜ push · ⬛ loss.
+- After hand 10 (or when you run out of chips) you get your result, your stats, today's leaderboard
+  and a Share button.
+- Every player gets their own random shuffle. Reloading resumes your game, it never re-deals.
+- A new table opens every day at midnight UTC.
 
 ```
-Blackjack Daily #26  +$395
-🟩🟩⬛⬛🟩
-🟩🟨🟨🟩🟨
-🤖 4/4  🏆 #12
+Blackjack Daily #26 🃏
+💰 +$225 · 7/10 hands won
+🟩🟩⬛🟩🟨
+🟩⬛🟩🟩⬛
+🏆 #3 today · beat 3/4 AI
 ```
 
-## Rules
+**House rules:** 6 decks · dealer stands on 17 · blackjack pays 3 to 2 · double on any two cards,
+including after a split · split up to 4 hands, split Aces get one card each · no insurance or
+surrender · bets in steps of $10, up to everything you have.
 
-6 decks · dealer stands on soft 17 · blackjack pays 3:2 · dealer peeks on A/10 · double any two
-(incl. after split) · split to 4 hands, split Aces get one card · no insurance or surrender on the
-daily table · bets $10–$250 · reshuffle at 75% penetration. (`FULL_RULES` in the engine turns
-insurance, surrender and $500 bets back on.)
+## The AI players
 
-## The bots
+These are models from the original project in this repo, ported to TypeScript.
 
-| Bot | Model | First move | Later moves | Bets |
-|---|---|---|---|---|
-| Mike (Bot 1) | Bertan's basic strategy table (exported verbatim) | strategy | strategy | Hi-Lo |
-| Leo (Bot 2) | NN trained on Bot 1 | NN | hit < 17 | Hi-Lo |
-| Mia (Bot 3) | NN trained on Bertan | NN | hit < 17 | Hi-Lo |
-| Emma (Bot 4) | Random forest (retrained compact, 40 trees) | forest | hit < 17 | Hi-Lo |
-| Sofia (Bot 5) | Decision tree (original, exact) | tree | hit < 17 | Hi-Lo |
-| Jack (Bot 6) | Q-learning table | Q-table | Q-table | Hi-Lo |
+| Player | How it decides |
+|---|---|
+| **Mike** | Basic strategy, plus Hi-Lo card counting |
+| **Emma** | Random forest trained on Mike's decisions |
+| **Sofia** | Decision tree trained on Bertan's own hands |
+| **Mia** | Neural network trained on Bertan's own hands |
+| **Leo** | Neural network trained on Mike's decisions |
+| **Jack** | Q-learning (only hits or stands) |
 
-Every table seats Emma and Mike, plus one rotating woman (Sofia or Mia) and one rotating man
-(Jack or Leo). A model move that isn't legal (e.g. split on a non-pair) falls back to basic strategy.
+Emma and Mike play every day. One of Sofia or Mia and one of Jack or Leo join them. They all size
+their bets with the same Hi-Lo count. On the leaderboard they carry an **AI** tag, and their score
+comes from one bots-only game the server plays each day.
 
-## Layout
+<details>
+<summary>How the models were ported</summary>
 
-```
-packages/engine   pure TS rules: seeded shoe, reducer → events, publicView (zero deps)
-packages/bots     bot brains, model runtimes, Hi-Lo betting, runner; models/*.json
-web/              Vite + React 19 + Tailwind 4 + Framer Motion + Zustand
-supabase/         migrations (schema, RLS, leaderboard views) + `daily` Edge Function
-tools/            export_models.py (Python 3.9 + scikit-learn 1.2.2)
-scripts/          sim.ts (headless bot sim), sync-shared.mjs
-```
+- `tools/export_models.py` reads the original models from `../Backend/Bots` (it never changes them)
+  and writes JSON to `packages/bots/models`.
+- The TypeScript versions must match 2,000 Python predictions exactly (`npm test`).
+- Emma's forest was retrained because the original file is 44 MB. The smaller one has the same
+  holdout accuracy (81.7%) and agrees with the original on about 96% of decisions.
+- A model makes the first decision on each hand. After that the bot hits below 17, as in the
+  original. Mike and Jack use their own method for every decision.
+- If a model picks a move that isn't allowed, the bot plays basic strategy instead.
 
-## Develop
+</details>
+
+## Run it
 
 ```bash
 npm install
-npm test                    # engine, bots (parity with Python), edge-function logic
-npm run sim -- --hands 20000
-npm run dev                 # http://localhost:5173
+npm run dev      # http://localhost:5173
+npm test         # rules, bots and server logic
 ```
 
-## Re-export the models (optional)
+Without a `web/.env` file the game runs fully offline, with no leaderboard. To go online, copy
+`web/.env.example` to `web/.env` and fill in your Supabase project's URL and publishable key.
 
-```bash
-/usr/bin/python3 -m venv tools/.venv
-tools/.venv/bin/pip install -r tools/requirements.txt
-tools/.venv/bin/python tools/export_models.py
+```
+packages/engine   game rules, no dependencies
+packages/bots     AI players and their models
+web/              the app (React, Vite, Tailwind)
+supabase/         database migrations and the `daily` server function
+tools/, scripts/  model export, preview image, simulations
 ```
 
-The random forest is retrained from `blackjack_dataset.csv` because the original pickle is 44 MB.
-The compact one has the same holdout accuracy (81.7%) and agrees with the original on ~96% of
-decisions. `fixtures.json` holds 2,000 Python predictions, and the TS runtimes must match all of them.
+<details>
+<summary>Hosting your own copy</summary>
 
-## Online backend (Supabase)
+1. Create a Supabase project and apply everything in `supabase/migrations`.
+2. Run `npm run sync:shared`, then `npx supabase functions deploy daily --project-ref <your-ref>`.
+   The function checks the player key itself, so it runs with `verify_jwt = false`.
+3. Build with `npm run build` and host `web/dist` anywhere static. Set `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY` and `VITE_SITE_URL` (your public address, used for link previews).
 
-Live project: `blackjack-daily` (`cvriqaeqmzitoikvlrmv`). `web/.env` points at it.
+The cards are dealt on the server, so the browser never sees the shoe or the dealer's hidden card.
+The function loads the AI models from this repo on GitHub, pinned to one commit. Set
+`MODELS_BASE_URL` to host them yourself.
 
-- **Players:** each browser generates a random secret player key (kept in localStorage). The server
-  stores only `sha256(key)` as the player id, so there's no signup and no auth provider to enable.
-  Clearing site data starts a fresh player.
-- **Server:** the `daily` Edge Function (`supabase/functions/daily`, `verify_jwt = false`, it checks the
-  player key itself) runs the table and stores state in `daily_runs`. A trigger copies finished runs
-  into the public `daily_scores` table, which the leaderboard views read.
-- **Models:** the function downloads the bot models from this repo on GitHub, pinned to a commit
-  (`MODELS_COMMIT` in `index.ts`). Set the `MODELS_BASE_URL` secret to host them elsewhere.
+If you run your own copy, you're responsible for it, including the privacy notice and any rules
+about simulated gambling where you or your players live.
 
-To redeploy after changing the engine or bots: `npm run sync:shared`, then deploy
-`supabase/functions/daily` (CLI: `npx supabase functions deploy daily --project-ref cvriqaeqmzitoikvlrmv`).
+</details>
 
-To host the web app, deploy `web/` to Vercel (root `Blackjack-V2`, build `npm run build`,
-output `web/dist`) with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
+## Privacy
+
+There are no accounts, ads, analytics or tracking cookies, and the game never asks for your name
+or email.
+
+| Where | What | Why |
+|---|---|---|
+| Your browser (local storage) | A random player key, your stats, and small settings | To remember you on this device |
+| The game's database | A hash of that key, your cards, bets and results, and when you played | To run the game and the leaderboard |
+| Public leaderboard | An auto-generated name like "Lucky Fox" and your score | So players can compare |
+
+The database runs on Supabase. Like any website, the hosting providers may log technical details
+such as IP addresses. Scores are public, including the hashed ID behind them.
+
+Clearing this site's data in your browser removes everything stored on your device and makes you a
+new player. Past scores stay on the server, not linked to your name or email.
+
+## Disclaimer
+
+- **No real money.** Chips have no value. Nothing can be bought, won, withdrawn or redeemed.
+- **Not gambling, and not advice.** Nothing here is gambling, betting, financial or investment
+  advice. The AI players are a learning project, not a system for beating a casino, and results in
+  this game say nothing about results with real money.
+- **For adults.** The game simulates a casino card game and is meant for people 18 or older.
+- **Hobby project.** It's made for fun and earns nothing. It comes as is, with no warranty, and may
+  change, break or disappear at any time.
+- **Independent.** Not affiliated with or endorsed by any casino, or by any other game or its owner.
+
+If gambling is causing problems for you or someone you know, free support exists, for example
+[Gamblers Anonymous](https://www.gamblersanonymous.org/).
+
+## License
+
+[MIT](LICENSE) © 2026 Bertan Berker. It covers everything in the `Blackjack-V2` folder: you can use,
+change and share it, as long as you keep the copyright notice.
+
+The bundled fonts, [Fraunces](https://github.com/undercasetype/Fraunces) and
+[Manrope](https://github.com/sharanda/manrope), are under the SIL Open Font License 1.1. Notices for
+every bundled library and font are in [licenses.txt](web/public/licenses.txt) (`npm run licenses`).
+
+Found a bug or have an idea? [Open an issue](https://github.com/MozartofCode/Blackjack/issues).

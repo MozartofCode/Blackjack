@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dayKey, shareGrid } from '@bj/engine';
+import { About } from './components/About';
 import { Dashboard, type RankInfo } from './components/Dashboard';
 import { Game } from './components/Game';
 import { Help } from './components/Help';
@@ -28,6 +29,7 @@ export default function App() {
   const [day] = useState(dayKey);
   const [help, setHelp] = useState(() => !load<boolean>('seenHelp', false));
   const [dash, setDash] = useState(false);
+  const [about, setAbout] = useState(false);
   const [rank, setRank] = useState<RankInfo | null>(null);
   const online = isOnline();
 
@@ -84,6 +86,17 @@ export default function App() {
         onClose={() => {
           setHelp(false);
           save('seenHelp', true);
+        }}
+        onAbout={() => {
+          setHelp(false);
+          setAbout(true);
+        }}
+      />
+      <About
+        open={about}
+        onClose={() => {
+          setAbout(false);
+          setHelp(true); // back to where the link was
         }}
       />
       <Dashboard

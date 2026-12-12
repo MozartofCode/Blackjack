@@ -15,11 +15,13 @@
     "typecheck": "tsc -p packages/engine && tsc -p packages/bots && npm run typecheck -w web",
     "sim": "tsx scripts/sim.ts",
     "sync:shared": "node scripts/sync-shared.mjs",
-    "build:function": "npx esbuild supabase/functions/daily/index.ts --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=none --outfile=supabase/functions/daily/bundle/daily.mjs"
+    "build:function": "npx esbuild supabase/functions/daily/index.ts --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=none --outfile=supabase/functions/daily/bundle/daily.mjs",
+    "licenses": "node scripts/licenses.mjs"
   },
   "devDependencies": {
     "tsx": "^4.19.2",
     "typescript": "~5.7.2",
     "vitest": "^2.1.8"
-  }
+  },
+  "license": "MIT"
 }

@@ -26,7 +26,7 @@ export function ChipFace({ amount, size = 44 }: { amount: number; size?: number 
       <circle cx="22" cy="22" r="21" fill={c.bg} />
       <circle cx="22" cy="22" r="21" fill="none" stroke={c.edge} strokeWidth="5" strokeDasharray="6.6 4.4" />
       <circle cx="22" cy="22" r="14" fill="none" stroke={c.edge} strokeOpacity=".5" strokeWidth="1" />
-      <text x="22" y="26.5" textAnchor="middle" fontSize="12" fontWeight="800" fill={c.text} fontFamily="Manrope, sans-serif">
+      <text x="22" y="26.5" textAnchor="middle" fontSize="12" fontWeight="800" fill={c.text} fontFamily="Manrope Variable, sans-serif">
         {chipLabel(amount)}
       </text>
     </svg>

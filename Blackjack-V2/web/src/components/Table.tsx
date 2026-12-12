@@ -127,7 +127,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
             <path id="felt-line-2" d={`M ${cx - a2} ${cy} A ${a2} ${b2} 0 0 0 ${cx + a2} ${cy}`} fill="none" />
             <text
               fill="rgba(240,201,119,.42)"
-              fontFamily="Fraunces, Georgia, serif"
+              fontFamily="Fraunces Variable, Georgia, serif"
               fontWeight="700"
               fontSize={wide ? 17 : 10}
               letterSpacing={wide ? 3 : 1.2}
@@ -139,7 +139,7 @@ export function Table({ view, human, notes, onInfo, overlay }: Props) {
             </text>
             <text
               fill="rgba(240,201,119,.3)"
-              fontFamily="Manrope, system-ui, sans-serif"
+              fontFamily="Manrope Variable, system-ui, sans-serif"
               fontWeight="700"
               fontSize={wide ? 12 : 8}
               letterSpacing={wide ? 2.5 : 1}
