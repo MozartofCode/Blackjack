@@ -29,7 +29,8 @@ export default function App() {
   const [day] = useState(dayKey);
   const [help, setHelp] = useState(() => !load<boolean>('seenHelp', false));
   const [dash, setDash] = useState(false);
-  const [about, setAbout] = useState(false);
+  // Which panel the fine print was opened from, so closing it goes back there.
+  const [about, setAbout] = useState<'help' | 'dash' | null>(null);
   const [rank, setRank] = useState<RankInfo | null>(null);
   const online = isOnline();
 
@@ -89,14 +90,15 @@ export default function App() {
         }}
         onAbout={() => {
           setHelp(false);
-          setAbout(true);
+          setAbout('help');
         }}
       />
       <About
-        open={about}
+        open={about !== null}
         onClose={() => {
-          setAbout(false);
-          setHelp(true); // back to where the link was
+          if (about === 'dash') setDash(true);
+          else setHelp(true);
+          setAbout(null);
         }}
       />
       <Dashboard
@@ -107,6 +109,10 @@ export default function App() {
         day={day}
         online={online}
         rank={rank}
+        onAbout={() => {
+          setDash(false);
+          setAbout('dash');
+        }}
       />
     </>
   );

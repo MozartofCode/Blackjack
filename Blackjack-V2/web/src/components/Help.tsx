@@ -1,3 +1,4 @@
+import { FinePrint } from './FinePrint';
 import { Modal } from './Modal';
 
 const LINES = [
@@ -20,12 +21,9 @@ export function Help({ open, onClose, onAbout }: { open: boolean; onClose: () =>
       <button className="btn-brass mt-6 h-14 w-full text-lg" onClick={onClose}>
         Play
       </button>
-      <p className="mt-3 text-center text-xs text-ivory/60">
-        Pretend money, just for fun ·{' '}
-        <button className="-my-2 py-2 font-semibold underline underline-offset-2" onClick={onAbout}>
-          About
-        </button>
-      </p>
+      <div className="mt-4">
+        <FinePrint onOpen={onAbout} />
+      </div>
     </Modal>
   );
 }

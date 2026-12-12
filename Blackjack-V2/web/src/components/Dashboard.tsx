@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type PublicTable, formatMoney, roundTile, shareGrid, shareText, signedMoney } from '@bj/engine';
 import { Avatar } from './Avatar';
 import { Countdown } from './Countdown';
+import { FinePrint } from './FinePrint';
 import { Modal } from './Modal';
 import { Tiles } from './Tiles';
 import { computeStats } from '../lib/stats';
@@ -21,6 +22,7 @@ interface Props {
   day: string;
   online: boolean;
   rank: RankInfo | null;
+  onAbout: () => void;
 }
 
 function Stat({ value, label }: { value: string | number; label: string }) {
@@ -116,7 +118,7 @@ function Leaderboard({ refreshKey, start }: { refreshKey: number; start: number 
 }
 
 /** Wordle's stats screen: your numbers, today's result, the leaderboard, share. */
-export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }: Props) {
+export function Dashboard({ open, onClose, view, humanSeat, day, online, rank, onAbout }: Props) {
   const stats = computeStats();
   const [toast, setToast] = useState<string | null>(null);
   const finished = view?.phase === 'finished';
@@ -185,7 +187,7 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
 
       {online && <Leaderboard refreshKey={finished ? 1 : 0} start={start} />}
 
-      {finished && me && (
+      {finished && me ? (
         <div className="sticky -bottom-5 -mx-5 mt-4 -mb-5 border-t border-white/10 bg-[#0d1f18] px-5 pt-3 pb-5">
           <button className="btn h-14 w-full rounded-2xl bg-win text-lg text-ink" onClick={share}>
             Share result
@@ -204,6 +206,13 @@ export function Dashboard({ open, onClose, view, humanSeat, day, online, rank }:
               </span>
             )}
           </p>
+          <div className="mt-2">
+            <FinePrint onOpen={onAbout} />
+          </div>
+        </div>
+      ) : (
+        <div className="mt-5">
+          <FinePrint onOpen={onAbout} />
         </div>
       )}
     </Modal>

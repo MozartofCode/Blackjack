@@ -69,7 +69,7 @@ function Item({ title, children }: { title: string; children: ReactNode }) {
  */
 export function About({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title="About">
+    <Modal open={open} onClose={onClose} title="Terms & privacy">
       <div className="flex flex-col gap-4">
         <Item title="Just a game">
           Chips are pretend. You can't buy them, cash them out or win anything. It's not gambling, and not betting or financial
@@ -85,7 +85,8 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
         </Item>
         <DeleteData />
         <Item title="A free hobby project">
-          Made for fun by Bertan Berker, open source under the MIT license and provided as is.{' '}
+          Made for fun by Bertan Berker, open source under the MIT license. It's provided as is, with no guarantees: it can
+          change, break, reset scores or go away at any time. If you don't agree with any of this, please don't play.{' '}
           <Link href={`${REPO}/tree/main/Blackjack-V2`}>See the code</Link> or <Link href={`${REPO}/issues`}>report a problem</Link>. Not affiliated with any
           casino or other game. <Link href="/licenses.txt">Library and font credits</Link>.
         </Item>

@@ -112,7 +112,7 @@ or email.
 The database runs on Supabase. Like any website, the hosting providers may log technical details
 such as IP addresses. Scores are public, including the hashed ID behind them.
 
-To erase everything, use **Delete my data** on the game's About page. It removes your games and scores
+To erase everything, use **Delete my data** under **Terms & privacy** in the game. It removes your games and scores
 from the server and everything saved in your browser. Do this before clearing your browser's data:
 the key stored there is the only way to tell which scores are yours.
 
