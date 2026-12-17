@@ -107,13 +107,14 @@ about simulated gambling where you or your players live.
 
 ## Privacy
 
-There are no accounts, ads, analytics or tracking cookies, and the game never asks for your name
+There are no accounts, ads or tracking cookies, and the game never asks for your name
 or email.
 
 | Where | What | Why |
 |---|---|---|
 | Your browser (local storage) | A random player key, your stats, and small settings | To remember you on this device |
 | The game's database | A hash of that key, your cards, bets and results, and when you played | To run the game. Cleared after 30 days; scores stay |
+| Vercel Web Analytics | Page visited, referring site, rough location, device and browser type. No cookies | To count visits |
 | Public leaderboard | An auto-generated name like "Lucky Fox" and your score | So players can compare |
 
 The database runs on Supabase. Like any website, the hosting providers may log technical details

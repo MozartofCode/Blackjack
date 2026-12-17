@@ -79,7 +79,8 @@ export function About({ open, onClose }: { open: boolean; onClose: () => void })
           If gambling is a problem for you or someone close, <Link href="https://www.gamblersanonymous.org/">free help is out there</Link>.
         </Item>
         <Item title="Privacy">
-          No accounts, ads or trackers. Your browser keeps a random player ID and your stats. Our server saves your games under a
+          No accounts, ads or tracking cookies. We count visits with Vercel Web Analytics: page, referring site, rough location,
+          and device and browser type. Your browser keeps a random player ID and your stats. Our server saves your games under a
           scrambled version of that ID, and your score shows on the leaderboard with a made-up name. Game details are cleared
           after 30 days; scores stay. Our hosting providers may log IP addresses to keep the site running.
         </Item>
